@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.1](https://github.com/udondan/switch-parental-controls/compare/v1.5.0...v1.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* keep the credentials file and its directory private ([#148](https://github.com/udondan/switch-parental-controls/issues/148)) ([2a7f127](https://github.com/udondan/switch-parental-controls/commit/2a7f1273bfd8b45c23c7a903daa6a88fb9fee3ee))
+* mark device, player and application names as untrusted data ([#150](https://github.com/udondan/switch-parental-controls/issues/150)) ([765b7bd](https://github.com/udondan/switch-parental-controls/commit/765b7bd8d411a0fdeb0dbc9f4a706fa0bed3dfc6))
+* mark tools that overwrite settings or delete data as destructive ([#149](https://github.com/udondan/switch-parental-controls/issues/149)) ([3a0802c](https://github.com/udondan/switch-parental-controls/commit/3a0802cab9dc7db1dd94aa188c690fdd35f44e55))
+* save the session token instead of returning it from switch_complete_login ([#147](https://github.com/udondan/switch-parental-controls/issues/147)) ([a54a8ab](https://github.com/udondan/switch-parental-controls/commit/a54a8abd4ddfd8820fb71e0574b952e033db3c21))
+* show the apps a player played today instead of failing ([#153](https://github.com/udondan/switch-parental-controls/issues/153)) ([04827b6](https://github.com/udondan/switch-parental-controls/commit/04827b6d31913232a40dc604c9f9c0432e5919e7))
+* write the device and data caches with private permissions ([#152](https://github.com/udondan/switch-parental-controls/issues/152)) ([52ac5b4](https://github.com/udondan/switch-parental-controls/commit/52ac5b47c77e263f1504b3e0ac72262326ff192b))
+
+
+### Documentation
+
+* add security policy and contributing guide ([#138](https://github.com/udondan/switch-parental-controls/issues/138)) ([51d90e3](https://github.com/udondan/switch-parental-controls/commit/51d90e3909bdd9097ccb8c77ec8112eb96e62966))
+* use an absolute URL for docker-mcp.yml in the README ([#151](https://github.com/udondan/switch-parental-controls/issues/151)) ([d714bdf](https://github.com/udondan/switch-parental-controls/commit/d714bdfeeff0b5dae90238ee1e79354a3d371f3f))
+
 ## [1.5.0](https://github.com/udondan/switch-parental-controls/compare/v1.4.0...v1.5.0) (2026-11-30)
 
 
