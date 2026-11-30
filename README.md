@@ -109,7 +109,7 @@ The token lookup order is: **environment variable → credentials file**.
 
 **Credentials file (recommended):**
 
-The `login` command writes the token here automatically. To store it manually:
+The `login` command writes the token here automatically. It creates the file with mode `600` and its directory with mode `700`, so only your user can read them, and tightens both if they already exist with wider permissions. To store it manually:
 
 ```bash
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/switch-parental-controls"

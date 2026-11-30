@@ -8,6 +8,8 @@ Token lookup order:
 import os
 from pathlib import Path
 
+from switch_parental_controls.private_files import private_dir, write_private
+
 
 def _credentials_path() -> Path:
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -25,16 +27,13 @@ def load_token() -> str | None:
 
 
 def save_token(token: str) -> Path:
-    """Write the session token to the credentials file and return its path."""
+    """Write the session token to the credentials file and return its path.
+
+    The file gets mode 0600 and its directory 0700, also when they already exist.
+    """
     path = _credentials_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(token + "\n")
-    except OSError:
-        # Non-POSIX (e.g. Windows) — fall back to plain write without permission control
-        path.write_text(token + "\n")
+    private_dir(path.parent)
+    write_private(path, token + "\n")
     return path
 
 
