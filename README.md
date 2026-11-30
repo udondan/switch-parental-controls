@@ -284,7 +284,7 @@ The server is listed in the [MCP Registry](https://registry.modelcontextprotocol
 | `SWITCH_PARENTAL_CONTROLS_TIMEZONE`      | No       | `Europe/London` | IANA timezone (e.g. `America/New_York`) |
 | `SWITCH_PARENTAL_CONTROLS_LANG`          | No       | `en-GB`         | Language code (e.g. `en-US`)            |
 
-\*The token can also be provided via the credentials file (`~/.config/switch-parental-controls/credentials` by default; respects `XDG_CONFIG_HOME`). Since the CLI `login` command writes to that same file, running `switch-parental-controls login` once is sufficient — the MCP server will pick up the stored token automatically, no environment variable needed. The only exception where no token is needed upfront at all is when using the interactive `switch_get_login_url` / `switch_complete_login` tools to authenticate.
+\*The token can also be provided via the credentials file (`~/.config/switch-parental-controls/credentials` by default; respects `XDG_CONFIG_HOME`). Since the CLI `login` command writes to that same file, running `switch-parental-controls login` once is sufficient — the MCP server will pick up the stored token automatically, no environment variable needed. No token is needed upfront when you log in through the MCP tools `switch_get_login_url` and `switch_complete_login`: `switch_complete_login` saves the token to the same credentials file, so the server stays logged in after a restart. It doesn't show the token. With Docker, mount the `/data` volume (see below) to keep it. For a Docker MCP Toolkit secret or the environment variable, get the token with the CLI `login` command, which shows it in your terminal.
 
 ### <a name="mcp-client-configuration"></a>MCP Client Configuration
 
@@ -382,10 +382,10 @@ Tools that overwrite a setting or delete data are marked as destructive (`destru
 
 #### Authentication Tools
 
-| Tool                    | Description                                                   |
-| ----------------------- | ------------------------------------------------------------- |
-| `switch_get_login_url`  | Generate the Nintendo login URL and step-by-step instructions |
-| `switch_complete_login` | Complete login with the redirect URL from the browser         |
+| Tool                    | Description                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `switch_get_login_url`  | Generate the Nintendo login URL and step-by-step instructions                                    |
+| `switch_complete_login` | Complete login with the redirect URL from the browser and save the token to the credentials file |
 
 #### Devices
 
