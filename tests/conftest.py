@@ -179,6 +179,14 @@ def make_mock_application(
     return app
 
 
+def make_played_app(application_id="app-001", name="Test Game", playing_time=30):
+    """A real PlayedAppUsage, as in Player.apps: an app the player played today and for how long."""
+    from pynintendoparental.application import Application, PlayedAppUsage
+
+    app = Application(application_id, name, "device-001", MagicMock(), AsyncMock(), [])
+    return PlayedAppUsage(application=app, playing_time=playing_time)
+
+
 def make_mock_client(devices=None):
     """Create a mock NintendoParental client."""
     client = MagicMock()

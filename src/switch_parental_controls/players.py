@@ -17,6 +17,15 @@ from switch_parental_controls.tools import (
 from switch_parental_controls.utils import ToolError, format_minutes, handle_error, to_json, untrusted_text
 
 
+def _played_app_to_dict(usage) -> dict:
+    """Convert a PlayedAppUsage (an app a player played today) to a serializable dictionary."""
+    return {
+        "application_id": usage.application.application_id,
+        "name": untrusted_text(usage.application.name),
+        "playing_time_minutes": usage.playing_time,
+    }
+
+
 def _player_to_dict(player) -> dict:
     """Convert a Player object to a serializable dictionary."""
     return {
@@ -24,7 +33,7 @@ def _player_to_dict(player) -> dict:
         "nickname": untrusted_text(player.nickname),
         "player_image": player.player_image,
         "today_playing_time_minutes": player.playing_time,
-        "apps_played_today": player.apps,
+        "apps_played_today": [_played_app_to_dict(usage) for usage in player.apps],
     }
 
 
@@ -80,25 +89,18 @@ def _find_player(device, player_id: str):
         ) from None
 
 
-def _app_name(device, app_id: str) -> str:
-    """Name of the application, or its ID if the device doesn't know it."""
-    app = device.applications.get_application(app_id) if app_id in device.applications else None
-    return untrusted_text(app.name) if app else app_id
-
-
-def _apps_played_today(device, player) -> list[str]:
+def _apps_played_today(player) -> list[str]:
     """Markdown lines with the time the player spent on each app today."""
     if not player.apps:
         return ["", "No apps played today."]
     lines = ["", "## Apps Played Today"]
-    for app_entry in player.apps:
-        app_id = app_entry.get("meta", {}).get("applicationId", "unknown")
-        playtime = format_minutes(app_entry.get("playingTime", 0))
-        lines.append(f"- **Playtime**: {playtime} — **Application**: {_app_name(device, app_id)}")
+    for usage in player.apps:
+        playtime = format_minutes(usage.playing_time)
+        lines.append(f"- **Playtime**: {playtime} — **Application**: {untrusted_text(usage.application.name)}")
     return lines
 
 
-def _player_details(device, player) -> str:
+def _player_details(player) -> str:
     """Markdown details of one player."""
     lines = [
         f"# Player: {untrusted_text(player.nickname)}",
@@ -107,7 +109,7 @@ def _player_details(device, player) -> str:
     ]
     if player.player_image:
         lines.append(f"**Avatar**: {player.player_image}")
-    lines += _apps_played_today(device, player)
+    lines += _apps_played_today(player)
     return "\n".join(lines)
 
 
@@ -134,7 +136,7 @@ async def switch_get_player(params: PlayerInput, ctx: Context) -> str:
 
         if params.response_format == ResponseFormat.JSON:
             return to_json({"device_name": device_name(device), "player": _player_to_dict(player)})
-        return _player_details(device, player)
+        return _player_details(player)
 
     except Exception as e:
         return handle_error(e)
