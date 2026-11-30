@@ -23,7 +23,7 @@ from switch_parental_controls.models import (
     SetRestrictionModeInput,
     SetTimerModeInput,
 )
-from switch_parental_controls.tools import get_device, model_tool, tool_annotations
+from switch_parental_controls.tools import device_name, get_device, model_tool, tool_annotations
 from switch_parental_controls.utils import format_minutes, handle_error
 
 
@@ -58,14 +58,14 @@ async def _set_choice(choice: _Choice, device_id: str, value: str) -> str:
     return await _apply_setting(
         device_id,
         lambda device: getattr(device, choice.setter)(choice.enum_type(value)),
-        lambda device: f"✓ {choice.label} set to '{value}' for '{device.name}'.",
+        lambda device: f"✓ {choice.label} set to '{value}' for '{device_name(device)}'.",
     )
 
 
 def _playtime_limit_message(minutes: int, device) -> str:
     if minutes == -1:
-        return f"✓ Daily playtime limit removed for '{device.name}'."
-    return f"✓ Daily playtime limit set to {format_minutes(minutes)} for '{device.name}'."
+        return f"✓ Daily playtime limit removed for '{device_name(device)}'."
+    return f"✓ Daily playtime limit set to {format_minutes(minutes)} for '{device_name(device)}'."
 
 
 @model_tool(
@@ -115,7 +115,7 @@ async def switch_add_extra_time(params: AddExtraTimeInput, ctx: Context) -> str:
     return await _apply_setting(
         params.device_id,
         lambda device: device.add_extra_time(params.minutes),
-        lambda device: f"✓ Added {format_minutes(params.minutes)} of extra playtime for '{device.name}' today.",
+        lambda device: f"✓ Added {format_minutes(params.minutes)} of extra playtime for '{device_name(device)}' today.",
     )
 
 
@@ -158,7 +158,7 @@ def _describe_restrictions(params: SetDayRestrictionsInput, device) -> str:
         bedtime = "disabled"
     return "\n".join(
         [
-            f"✓ Restrictions updated for {params.day_of_week.value} on '{device.name}'.",
+            f"✓ Restrictions updated for {params.day_of_week.value} on '{device_name(device)}'.",
             f"  Playtime limit: {playtime}",
             f"  Bedtime: {bedtime}",
         ]
@@ -242,7 +242,7 @@ async def switch_set_restriction_mode(params: SetRestrictionModeInput, ctx: Cont
     return await _apply_setting(
         params.device_id,
         lambda device: device.set_restriction_mode(RestrictionMode[params.mode]),
-        lambda device: f"✓ Restriction mode set to '{params.mode}' for '{device.name}' ({description}).",
+        lambda device: f"✓ Restriction mode set to '{params.mode}' for '{device_name(device)}' ({description}).",
     )
 
 
@@ -272,8 +272,8 @@ async def _set_bedtime_time(params: SetBedtimeAlarmInput | SetBedtimeEndInput, s
 
     def message(device) -> str:
         if params.hour == 0 and params.minute == 0:
-            return f"✓ {label} disabled for '{device.name}'."
-        return f"✓ {label} set to {params.hour:02d}:{params.minute:02d} for '{device.name}'."
+            return f"✓ {label} disabled for '{device_name(device)}'."
+        return f"✓ {label} set to {params.hour:02d}:{params.minute:02d} for '{device_name(device)}'."
 
     return await _apply_setting(
         params.device_id,

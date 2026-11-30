@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from switch_parental_controls.models import ResponseFormat
 from switch_parental_controls.server import DEFAULT_TIMEZONE, _state, mcp
-from switch_parental_controls.utils import ToolError, handle_error, require_client, to_json
+from switch_parental_controls.utils import ToolError, handle_error, require_client, to_json, untrusted_text
 
 
 def tool_annotations(
@@ -91,6 +91,11 @@ def get_device(device_id: str):
     return device
 
 
+def device_name(device) -> str:
+    """The name of the device, safe to put on one line (it comes from the Nintendo account)."""
+    return untrusted_text(device.name)
+
+
 def get_timezone() -> ZoneInfo:
     """Return the configured timezone."""
     return ZoneInfo(_state.get("timezone") or DEFAULT_TIMEZONE)
@@ -101,8 +106,9 @@ class DeviceListing:
     """How to list one kind of item (players, applications) of a device.
 
     `attribute` is both the device attribute holding the items and the key of
-    the list in the JSON response. `empty_message` and `heading` are templates
-    with a `{name}` placeholder for the device name.
+    the list in the JSON response. `empty_message` is a template with a `{name}`
+    placeholder for the device name. `heading` is the title of the list, which
+    is followed by the device name in a labelled line.
     """
 
     attribute: str
@@ -120,18 +126,18 @@ async def list_device_items(listing: DeviceListing, device_id: str, response_for
         items = list(getattr(device, listing.attribute))
 
         if not items:
-            return listing.empty_message.format(name=device.name)
+            return listing.empty_message.format(name=device_name(device))
 
         if response_format == ResponseFormat.JSON:
             return to_json(
                 {
                     "count": len(items),
-                    "device_name": device.name,
+                    "device_name": device_name(device),
                     listing.attribute: [listing.to_dict(item) for item in items],
                 }
             )
 
-        lines = [listing.heading.format(name=device.name), ""]
+        lines = [listing.heading, f"**Device**: {device_name(device)}", ""]
         for item in items:
             lines += listing.entry_lines(item)
         return "\n".join(lines)

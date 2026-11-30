@@ -7,7 +7,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from switch_parental_controls import server
-from tests.conftest import make_mock_client, make_mock_device
+from tests.conftest import (
+    EVIL_NAME,
+    SAFE_EVIL_NAME,
+    assert_json_without_control_characters,
+    make_mock_client,
+    make_mock_device,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -1784,3 +1790,138 @@ async def test_monthly_summary_without_daily_stats(mock_device):
     result = await switch_get_monthly_summary(MonthlySummaryInput(device_id="device-001"), MagicMock())
 
     assert "**Period**: Unknown month" in result
+
+
+# --- names from the Nintendo account are untrusted ---
+
+
+@pytest.fixture
+def evil_device(mock_device):
+    """The device and the player in its summaries have names with control characters."""
+    mock_device.name = EVIL_NAME
+    for entry in mock_device.daily_summaries:
+        entry["players"][0]["profile"]["nickname"] = EVIL_NAME
+    summary = mock_device.get_monthly_summary.return_value
+    summary["players"][0]["profile"]["nickname"] = EVIL_NAME
+    return mock_device
+
+
+async def test_list_devices_untrusted_name(evil_device):
+    from switch_parental_controls.devices import switch_list_devices
+    from switch_parental_controls.models import ListDevicesInput, ResponseFormat
+
+    markdown = await switch_list_devices(ListDevicesInput(), MagicMock())
+    result = await switch_list_devices(ListDevicesInput(response_format=ResponseFormat.JSON), MagicMock())
+
+    assert f"## Device: {SAFE_EVIL_NAME}" in markdown.splitlines()
+    assert "- **Model**: Switch" in markdown.splitlines()
+    assert_json_without_control_characters(result)
+    assert json.loads(result)["devices"][0]["name"] == SAFE_EVIL_NAME
+
+
+async def test_get_device_untrusted_name(evil_device):
+    from switch_parental_controls.devices import switch_get_device
+    from switch_parental_controls.models import DeviceInput, ResponseFormat
+
+    markdown = await switch_get_device(DeviceInput(device_id="device-001"), MagicMock())
+    result = await switch_get_device(
+        DeviceInput(device_id="device-001", response_format=ResponseFormat.JSON), MagicMock()
+    )
+
+    assert markdown.startswith(f"# Device: {SAFE_EVIL_NAME}\n")
+    assert_json_without_control_characters(result)
+    assert json.loads(result)["name"] == SAFE_EVIL_NAME
+
+
+async def test_get_today_summary_untrusted_name(evil_device):
+    import datetime
+
+    from switch_parental_controls.devices import switch_get_today_summary
+    from switch_parental_controls.models import DeviceInput, ResponseFormat
+
+    with patch("switch_parental_controls.devices.datetime") as mock_dt:
+        mock_dt.now.return_value = datetime.datetime(2026, 5, 1, 12, 0)
+        markdown = await switch_get_today_summary(DeviceInput(device_id="device-001"), MagicMock())
+        result = await switch_get_today_summary(
+            DeviceInput(device_id="device-001", response_format=ResponseFormat.JSON), MagicMock()
+        )
+
+    assert f"**Device**: {SAFE_EVIL_NAME}" in markdown.splitlines()
+    assert_json_without_control_characters(result)
+    data = json.loads(result)
+    assert data["device_name"] == SAFE_EVIL_NAME
+    assert data["summary"]["players"][0]["profile"]["nickname"] == SAFE_EVIL_NAME
+
+
+async def test_get_monthly_summary_untrusted_names(evil_device):
+    from switch_parental_controls.models import MonthlySummaryInput, ResponseFormat
+    from switch_parental_controls.summary import switch_get_monthly_summary
+
+    markdown = await switch_get_monthly_summary(MonthlySummaryInput(device_id="device-001"), MagicMock())
+    result = await switch_get_monthly_summary(
+        MonthlySummaryInput(device_id="device-001", response_format=ResponseFormat.JSON), MagicMock()
+    )
+
+    lines = markdown.splitlines()
+    assert f"**Device**: {SAFE_EVIL_NAME}" in lines
+    assert f"- **Playtime**: 20h — **Player**: {SAFE_EVIL_NAME}" in lines
+    assert_json_without_control_characters(result)
+    data = json.loads(result)
+    assert data["device_name"] == SAFE_EVIL_NAME
+    assert data["summary"]["players"][0]["profile"]["nickname"] == SAFE_EVIL_NAME
+
+
+async def test_get_monthly_summary_player_untrusted_names(evil_device):
+    from switch_parental_controls.models import MonthlySummaryInput
+    from switch_parental_controls.summary import switch_get_monthly_summary
+    from tests.conftest import PLAYER_ID
+
+    markdown = await switch_get_monthly_summary(
+        MonthlySummaryInput(device_id="device-001", player_id=PLAYER_ID), MagicMock()
+    )
+
+    lines = markdown.splitlines()
+    assert lines[:3] == ["# Monthly Summary", f"**Device**: {SAFE_EVIL_NAME}", f"**Player**: {SAFE_EVIL_NAME}"]
+
+
+async def test_get_playtime_untrusted_names(evil_device):
+    from switch_parental_controls.models import PlaytimeInput, ResponseFormat
+    from switch_parental_controls.playtime import switch_get_playtime
+    from tests.conftest import PLAYER_ID
+
+    params = {"device_id": "device-001", "player_id": PLAYER_ID, "year": 2026, "month": 4, "skip_cache": True}
+    markdown = await switch_get_playtime(PlaytimeInput(**params), MagicMock())
+    result = await switch_get_playtime(PlaytimeInput(**params, response_format=ResponseFormat.JSON), MagicMock())
+
+    lines = markdown.splitlines()
+    assert lines[:3] == ["# Daily Breakdown", f"**Device**: {SAFE_EVIL_NAME}", f"**Player**: {SAFE_EVIL_NAME}"]
+    assert_json_without_control_characters(result)
+    data = json.loads(result)
+    assert data["device_name"] == SAFE_EVIL_NAME
+    assert data["player_nickname"] == SAFE_EVIL_NAME
+
+
+async def test_get_playtime_current_month_untrusted_names(evil_device):
+    import datetime
+
+    from switch_parental_controls.models import PlaytimeInput, ResponseFormat
+    from switch_parental_controls.playtime import switch_get_playtime
+
+    params = PlaytimeInput(device_id="device-001", response_format=ResponseFormat.JSON)
+    with patch("switch_parental_controls.playtime.datetime") as mock_dt:
+        mock_dt.now.return_value = datetime.datetime(2026, 5, 3, 12, 0)
+        result = await switch_get_playtime(params, MagicMock())
+
+    assert_json_without_control_characters(result)
+    assert json.loads(result)["days"][0]["players"][0]["profile"]["nickname"] == SAFE_EVIL_NAME
+
+
+async def test_setting_confirmation_untrusted_name(evil_device):
+    from switch_parental_controls.device_settings import switch_set_daily_playtime_limit
+    from switch_parental_controls.models import SetPlaytimeLimitInput
+
+    result = await switch_set_daily_playtime_limit(
+        SetPlaytimeLimitInput(device_id="device-001", minutes=60), MagicMock()
+    )
+
+    assert result == f"✓ Daily playtime limit set to 1h for '{SAFE_EVIL_NAME}'."

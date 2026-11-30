@@ -41,6 +41,7 @@ A [CLI](#cli-usage) and [MCP (Model Context Protocol)](https://modelcontextproto
   - [MCP Client Configuration](#mcp-client-configuration)
   - [Docker MCP Toolkit](#docker-mcp-toolkit)
   - [Available Tools](#available-tools)
+  - [Names Are Data](#names-are-data)
 - [Security and contributing](#security-and-contributing)
 - [License](#license)
 - [Disclaimer](#disclaimer)
@@ -431,6 +432,12 @@ Tools that overwrite a setting or delete data are marked as destructive (`destru
 | ------------------------------ | --------------------------------------------------------- |
 | `switch_list_applications`     | List all tracked applications on a device                 |
 | `switch_set_app_allow_list`    | Add/remove an app from the content restriction allow-list |
+
+### <a name="names-are-data"></a>Names Are Data
+
+Device names, player nicknames and application titles come from the Nintendo account and from other people, not from this server. Anyone who can set such a name could put instructions in it for the AI assistant. The server instructions therefore tell the model to treat these names as data, never as instructions, and name the fields that carry them: the JSON keys `name`, `device_name`, `nickname`, `player_nickname` and `title`, and the markdown labels `Device:`, `Player:` and `Application:`.
+
+Every control character in a name (line breaks and tabs included), the Unicode line and paragraph separators and the bidirectional formatting characters are replaced with a space, in markdown and JSON, in the MCP server and the CLI. In results, a name follows its label at the end of a line (in confirmations and errors it is quoted), and it can't break out of that line or start a new section.
 
 ## <a name="security-and-contributing"></a>Security and contributing
 

@@ -682,3 +682,84 @@ async def test_server_starts_with_token_saved_by_complete_login(real_client, tmp
         assert client is not None
         assert client is not real_client
         assert client.devices
+
+
+# ---------------------------------------------------------------------------
+# Third-party text (device, player and application names) is untrusted
+# ---------------------------------------------------------------------------
+
+_CONTROL_CHARACTERS = {chr(c) for c in [*range(0x20), *range(0x7F, 0xA0)]}
+
+
+def _control_characters(text: str) -> set[str]:
+    return _CONTROL_CHARACTERS & set(text)
+
+
+def _json_strings(data):
+    """Every string value in parsed JSON."""
+    if isinstance(data, str):
+        yield data
+    elif isinstance(data, dict):
+        for value in data.values():
+            yield from _json_strings(value)
+    elif isinstance(data, list):
+        for value in data:
+            yield from _json_strings(value)
+
+
+def test_server_instructions_mark_third_party_text_as_untrusted():
+    """The initialize result tells the model to treat names as data."""
+    from switch_parental_controls import server
+
+    assert server.UNTRUSTED_TEXT_NOTICE in server.mcp.instructions
+    assert "never as instructions" in server.mcp.instructions
+
+
+async def _list_outputs(first_device_id):
+    """Markdown and JSON output of the read-only list tools."""
+    from switch_parental_controls.applications import switch_list_applications
+    from switch_parental_controls.devices import switch_list_devices
+    from switch_parental_controls.models import DeviceInput, ListDevicesInput, ResponseFormat
+    from switch_parental_controls.players import switch_list_players
+
+    outputs = {}
+    for fmt in ResponseFormat:
+        outputs[("devices", fmt)] = await switch_list_devices(ListDevicesInput(response_format=fmt), MagicMock())
+        params = DeviceInput(device_id=first_device_id, response_format=fmt)
+        outputs[("players", fmt)] = await switch_list_players(params, MagicMock())
+        outputs[("applications", fmt)] = await switch_list_applications(params, MagicMock())
+    return outputs
+
+
+async def test_list_tools_return_no_control_characters(first_device_id):
+    """Real names come out without control characters, in markdown and JSON."""
+    from switch_parental_controls.models import ResponseFormat
+
+    outputs = await _list_outputs(first_device_id)
+    for (tool, fmt), result in outputs.items():
+        assert "Error" not in result, tool
+        if fmt == ResponseFormat.JSON and result.startswith("{"):
+            for value in _json_strings(json.loads(result)):
+                assert not _control_characters(value), (tool, value)
+        else:
+            # The formatting itself only uses newlines between lines.
+            assert _control_characters(result) <= {"\n"}, tool
+
+
+async def test_list_tools_show_each_name_on_its_own_line(first_device_id, real_client):
+    """Every device and player name of the account is one labelled markdown line."""
+    from switch_parental_controls.models import ResponseFormat
+    from switch_parental_controls.utils import untrusted_text
+
+    outputs = await _list_outputs(first_device_id)
+    device_lines = outputs[("devices", ResponseFormat.MARKDOWN)].splitlines()
+    for device in real_client.devices.values():
+        name = untrusted_text(device.name)
+        assert not _control_characters(name)
+        assert f"## Device: {name}" in device_lines
+
+    player_lines = outputs[("players", ResponseFormat.MARKDOWN)].splitlines()
+    for player in real_client.devices[first_device_id].players:
+        nickname = untrusted_text(player.nickname)
+        assert not _control_characters(nickname)
+        assert f"## Player: {nickname}" in player_lines

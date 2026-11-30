@@ -18,8 +18,16 @@ from switch_parental_controls.summary import (
     load_monthly_summary,
     sorted_daily_stats,
 )
-from switch_parental_controls.tools import get_device, get_timezone, model_tool, tool_annotations
-from switch_parental_controls.utils import MONTH_LABEL_FORMAT, ToolError, format_minutes, handle_error, to_json
+from switch_parental_controls.tools import device_name, get_device, get_timezone, model_tool, tool_annotations
+from switch_parental_controls.utils import (
+    MONTH_LABEL_FORMAT,
+    ToolError,
+    format_minutes,
+    handle_error,
+    to_json,
+    untrusted_data,
+    untrusted_text,
+)
 
 
 @dataclass
@@ -76,7 +84,7 @@ async def _current_player_days(device, entries: list[dict], params: PlaytimeInpu
         if player is None:
             continue
         if nickname is None:
-            nickname = player.get("profile", {}).get("nickname", params.player_id)
+            nickname = untrusted_text(player.get("profile", {}).get("nickname", params.player_id))
         days.append({"date": entry["date"], "playingTime": player.get("playingTime", 0)})
 
     if not days:
@@ -84,11 +92,11 @@ async def _current_player_days(device, entries: list[dict], params: PlaytimeInpu
         if nickname is None:
             raise ToolError(
                 f"Error: Player '{params.player_id}' not found in daily data for {period.prefix} "
-                f"on device '{device.name}'. Use switch_list_players to see available player IDs."
+                f"on device '{device_name(device)}'. Use switch_list_players to see available player IDs."
             )
         if params.response_format != ResponseFormat.JSON and period.target_date is None:
             raise ToolError(
-                f"No playtime recorded for player '{nickname}' in {period.prefix} on device '{device.name}'."
+                f"No playtime recorded for player '{nickname}' in {period.prefix} on device '{device_name(device)}'."
             )
     return _Days(days, "playingTime", nickname)
 
@@ -101,7 +109,7 @@ async def _current_days(device, params: PlaytimeInput, period: _Period) -> _Days
         key=lambda s: s["date"],
     )
     if not entries:
-        raise ToolError(f"No daily data available for {period.prefix} on device '{device.name}'.")
+        raise ToolError(f"No daily data available for {period.prefix} on device '{device_name(device)}'.")
     if params.player_id:
         return await _current_player_days(device, entries, params, period)
     return _Days(entries, "playingTime")
@@ -113,13 +121,13 @@ async def _past_player_days(device, summary: dict, params: PlaytimeInput, period
     if entry is None:
         raise ToolError(
             f"Error: Player '{params.player_id}' not found in monthly summary for "
-            f"{period.prefix} on device '{device.name}'. "
+            f"{period.prefix} on device '{device_name(device)}'. "
             "Use switch_list_players to see available player IDs."
         )
-    nickname = entry.get("profile", {}).get("nickname", params.player_id)
+    nickname = untrusted_text(entry.get("profile", {}).get("nickname", params.player_id))
     days = sorted_daily_stats(entry.get("summary", {}))
     if not days:
-        raise ToolError(f"No daily data for player '{nickname}' in {period.prefix} on device '{device.name}'.")
+        raise ToolError(f"No daily data for player '{nickname}' in {period.prefix} on device '{device_name(device)}'.")
     return _Days(days, "totalTime", nickname)
 
 
@@ -129,13 +137,13 @@ async def _past_days(device, params: PlaytimeInput, period: _Period) -> _Days:
     use_cache = cacheable and not params.skip_cache
     summary = await load_monthly_summary(device, params.device_id, period.year, period.month, use_cache)
     if summary is None:
-        raise ToolError(f"No monthly summary available for {period.prefix} on device '{device.name}'.")
+        raise ToolError(f"No monthly summary available for {period.prefix} on device '{device_name(device)}'.")
     if params.player_id:
         return await _past_player_days(device, summary, params, period)
 
     days = sorted_daily_stats(summary.get("overall", {}))
     if not days:
-        raise ToolError(f"No daily data in monthly summary for {period.prefix} on device '{device.name}'.")
+        raise ToolError(f"No daily data in monthly summary for {period.prefix} on device '{device_name(device)}'.")
     return _Days(days, "totalTime")
 
 
@@ -145,24 +153,27 @@ def _filter_day(data: _Days, device, target_date: str) -> None:
     if data.days:
         return
     if data.nickname is not None:
-        raise ToolError(f"No data available for {target_date} for player '{data.nickname}' on device '{device.name}'.")
-    raise ToolError(f"No data available for {target_date} on device '{device.name}'.")
+        raise ToolError(
+            f"No data available for {target_date} for player '{data.nickname}' on device '{device_name(device)}'."
+        )
+    raise ToolError(f"No data available for {target_date} on device '{device_name(device)}'.")
 
 
 def _to_json(data: _Days, device, params: PlaytimeInput, period: _Period) -> str:
     """The playtime as JSON."""
-    result: dict = {"device_name": device.name}
+    result: dict = {"device_name": device_name(device)}
     if params.player_id:
         result |= {"player_id": params.player_id, "player_nickname": data.nickname}
-    result |= {"year": period.year, "month": period.month, "current": period.current, "days": data.days}
+    result |= {"year": period.year, "month": period.month, "current": period.current, "days": untrusted_data(data.days)}
     return to_json(result)
 
 
 def _title(heading: str, data: _Days, device) -> str:
-    """Markdown title for the device or for one player on the device."""
+    """Markdown title with the device, and the player if it is about one player."""
+    lines = [f"# {heading}", f"**Device**: {device_name(device)}"]
     if data.nickname is not None:
-        return f"# {heading} — {data.nickname} on {device.name}"
-    return f"# {heading} — {device.name}"
+        lines.append(f"**Player**: {data.nickname}")
+    return "\n".join(lines)
 
 
 def _render_day(data: _Days, device, period: _Period, show_extras: bool) -> str:

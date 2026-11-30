@@ -10,7 +10,14 @@ from mcp.server.mcpserver import Context
 from pynintendoparental.const import DAYS_OF_WEEK
 
 from switch_parental_controls.models import DeviceInput, ListDevicesInput, ResponseFormat
-from switch_parental_controls.tools import get_client, get_device, get_timezone, model_tool, tool_annotations
+from switch_parental_controls.tools import (
+    device_name,
+    get_client,
+    get_device,
+    get_timezone,
+    model_tool,
+    tool_annotations,
+)
 from switch_parental_controls.utils import (
     ToolError,
     format_minutes,
@@ -18,6 +25,7 @@ from switch_parental_controls.utils import (
     format_timestamp,
     handle_error,
     to_json,
+    untrusted_data,
 )
 
 
@@ -25,7 +33,7 @@ def _device_to_dict(device) -> dict:
     """Convert a Device object to a serializable dictionary."""
     return {
         "device_id": device.device_id,
-        "name": device.name,
+        "name": device_name(device),
         "model": device.model,
         "timer_mode": str(device.timer_mode) if device.timer_mode else None,
         "limit_time_minutes": device.limit_time,
@@ -42,7 +50,8 @@ def _device_to_dict(device) -> dict:
 def _device_list_entry(device) -> list[str]:
     """Markdown lines for one device in the device list."""
     return [
-        f"## {device.name} ({device.model})",
+        f"## Device: {device_name(device)}",
+        f"- **Model**: {device.model}",
         f"- **Device ID**: `{device.device_id}`",
         f"- **Today's playtime**: {format_minutes(device.today_playing_time)}",
         f"- **Daily limit**: {format_minutes(device.limit_time)}",
@@ -142,8 +151,9 @@ def _device_details(device) -> str:
     """Markdown details of one device."""
     restriction_mode = "Forced termination" if device.forced_termination_mode else "Alarm only"
     lines = [
-        f"# {device.name} ({device.model})",
+        f"# Device: {device_name(device)}",
         "",
+        f"**Model**: {device.model}",
         f"**Device ID**: `{device.device_id}`",
         f"**Last sync**: {format_timestamp(device.last_sync)}",
         "",
@@ -219,13 +229,14 @@ async def switch_get_today_summary(params: DeviceInput, ctx: Context) -> str:
         today_str = datetime.now(get_timezone()).strftime("%Y-%m-%d")
         summary = next((s for s in (device.daily_summaries or []) if s.get("date") == today_str), None)
         if summary is None:
-            raise ToolError(f"No usage summary available for today ({today_str}) on device '{device.name}'.")
+            raise ToolError(f"No usage summary available for today ({today_str}) on device '{device_name(device)}'.")
 
         if params.response_format == ResponseFormat.JSON:
-            return to_json({"date": today_str, "device_name": device.name, "summary": summary})
+            return to_json({"date": today_str, "device_name": device_name(device), "summary": untrusted_data(summary)})
 
         lines = [
-            f"# Today's Summary — {device.name}",
+            "# Today's Summary",
+            f"**Device**: {device_name(device)}",
             f"**Date**: {today_str}",
             "",
             f"- **Playing time**: {format_minutes(summary.get('playingTime', 0))}",

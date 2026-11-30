@@ -10,6 +10,8 @@ from switch_parental_controls.utils import (
     format_timestamp,
     handle_error,
     require_client,
+    untrusted_data,
+    untrusted_text,
 )
 
 
@@ -70,3 +72,31 @@ def test_handle_error(exc, expected):
 def test_require_client():
     assert require_client(None).startswith("Error: Not authenticated")
     assert require_client(object()) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("Line\nbreak", "Line break"),
+        ("Carriage\r\nreturn", "Carriage return"),
+        ("Tab\there", "Tab here"),
+        ("C1\x85control", "C1 control"),
+        ("Escape\x1b[31m", "Escape [31m"),
+        ("Line\u2028separator\u2029", "Line separator"),
+        ("\u202eReversed\u2066isolated\u2069", "Reversed isolated"),
+        ("  Plain name  ", "Plain name"),
+        ("Mario Kart 8 Deluxe", "Mario Kart 8 Deluxe"),
+        (None, ""),
+        (42, "42"),
+    ],
+)
+def test_untrusted_text(value, expected):
+    assert untrusted_text(value) == expected
+
+
+def test_untrusted_data_cleans_nested_strings():
+    data = {"players": [{"profile": {"nickname": "A\nB"}, "playingTime": 5}], "date": "2026-05-01"}
+    assert untrusted_data(data) == {
+        "players": [{"profile": {"nickname": "A B"}, "playingTime": 5}],
+        "date": "2026-05-01",
+    }
