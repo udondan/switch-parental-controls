@@ -4,11 +4,12 @@ These tools guide users through the Nintendo OAuth login flow to obtain
 a session token. They work even when no session token is configured.
 """
 
-import shlex
+import os
 
 import aiohttp
 from mcp.server.mcpserver import Context
 
+from switch_parental_controls.credentials import save_token
 from switch_parental_controls.models import CompleteLoginInput
 from switch_parental_controls.server import DEFAULT_LANG, DEFAULT_TIMEZONE, _state, mcp
 from switch_parental_controls.tools import model_tool, tool_annotations
@@ -54,8 +55,8 @@ async def switch_get_login_url(ctx: Context) -> str:
             "and copy the link address.\n\n"
             "5. The copied URL will start with `npf71b963c1b7b6d119://` or similar.\n\n"
             "6. Call **`switch_complete_login`** with that URL as the `redirect_url` parameter.\n\n"
-            "> **Tip:** Once you have a session token, save it as the `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN` "
-            "environment variable to avoid logging in again next time."
+            "> **Tip:** `switch_complete_login` saves the session token to the credentials file, "
+            "so the server stays logged in after a restart."
         )
     except Exception as e:
         return handle_error(e)
@@ -70,8 +71,10 @@ async def switch_complete_login(params: CompleteLoginInput, ctx: Context) -> str
     """Finish the Nintendo login with the link copied after switch_get_login_url.
 
     Use it once the user has the link of the "Select this person" button. It
-    signs in, makes the other tools usable and returns the session token with
-    the command to save it as SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN.
+    signs in, makes the other tools usable and saves the session token to the
+    credentials file, which the server reads on its next start. The token itself
+    is never returned. If the file cannot be written, the login still works until
+    the server stops, and the result says so.
 
     Returns "Error: No pending login found. ..." if switch_get_login_url was not
     called first, and "Error: ..." if the link is invalid or the login fails.
@@ -100,7 +103,6 @@ async def switch_complete_login(params: CompleteLoginInput, ctx: Context) -> str
             auth._client_session = http_session
 
         await auth.async_complete_login(params.redirect_url)
-        session_token = auth.session_token
 
         # Initialize the Nintendo client with the new token
         from pynintendoparental import NintendoParental
@@ -112,15 +114,32 @@ async def switch_complete_login(params: CompleteLoginInput, ctx: Context) -> str
         _state["client"] = client
         _state["pending_auth"] = None
 
+        saved = _save_token_message(auth.session_token)
         return (
-            "## Login Successful!\n\n"
-            f"Your Nintendo session token is:\n\n"
-            f"```\n{session_token}\n```\n\n"
-            "**Save this token** as the `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN` environment variable "
-            "to avoid logging in again next time:\n\n"
-            f"```bash\nexport SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN={shlex.quote(session_token)}\n```\n\n"
-            "You can now use all Nintendo parental control tools. "
-            "Try `switch_list_devices` to see your devices."
+            f"## Login Successful!\n\n{saved}\n\n"
+            "You can now use all Nintendo parental control tools. Try `switch_list_devices` to see your devices."
         )
     except Exception as e:
         return handle_error(e)
+
+
+def _save_token_message(session_token: str) -> str:
+    """Save the session token and describe the outcome without revealing the token."""
+    try:
+        path = save_token(session_token)
+    except OSError as e:
+        return (
+            f"The session token could not be saved ({type(e).__name__}: {e}). "
+            "The login works until the server stops. To keep it, run `switch-parental-controls login` "
+            "in a terminal: it shows the token there, e.g. for the SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN "
+            "environment variable or a Docker MCP Toolkit secret."
+        )
+    message = f"The session token was saved to `{path}`. The server uses it on its next start."
+    if os.environ.get("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN"):
+        message += (
+            " But the SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN environment variable is set and takes precedence, "
+            "so the next start uses that token instead. Remove the variable from the server configuration, or, "
+            "where it is required (e.g. a Docker MCP Toolkit secret), replace its value with a new token from "
+            "`switch-parental-controls login`, which shows the token in your terminal."
+        )
+    return message

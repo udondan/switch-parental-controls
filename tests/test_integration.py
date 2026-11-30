@@ -633,3 +633,25 @@ async def test_destructive_hints_seen_by_an_mcp_client(monkeypatch, tmp_path):
     changing = {tool.name for tool in tools if not tool.annotations.read_only_hint}
     assert destructive == DESTRUCTIVE_TOOLS
     assert changing == DESTRUCTIVE_TOOLS | NON_DESTRUCTIVE_TOOLS
+
+
+async def test_server_starts_with_token_saved_by_complete_login(real_client, tmp_path, monkeypatch):
+    """The server logs in on startup with the token in the credentials file, as switch_complete_login saves it.
+
+    A real OAuth login can't be automated, so the CI token is saved with the same
+    save_token() that switch_complete_login uses, with the environment variable unset.
+    """
+    from switch_parental_controls import server
+    from switch_parental_controls.credentials import save_token
+
+    token = os.environ["SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN"]
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN")
+    save_token(token)
+    server._state["client"] = None
+
+    async with server.lifespan(server.mcp) as state:
+        client = state["client"]
+        assert client is not None
+        assert client is not real_client
+        assert client.devices

@@ -1,5 +1,6 @@
 """Tests for Nintendo MCP authentication tools."""
 
+import shlex
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -22,7 +23,7 @@ async def test_get_login_url_returns_instructions():
     assert mock_auth.login_url in result
     assert "switch_complete_login" in result
     assert "Select this person" in result
-    assert "SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN" in result
+    assert "saves the session token to the credentials file" in result
 
 
 @pytest.mark.asyncio
@@ -56,17 +57,25 @@ async def test_complete_login_without_pending_auth():
     assert "switch_get_login_url" in result
 
 
-@pytest.mark.asyncio
-async def test_complete_login_success():
-    """switch_complete_login should authenticate and return the session token."""
+_TOKEN = "test-session-token 'with quotes' $HOME"
+
+
+@pytest.fixture
+def config_home(tmp_path, monkeypatch):
+    """Point the credentials file to a temporary XDG_CONFIG_HOME without a token in the environment."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN", raising=False)
+    return tmp_path
+
+
+async def _complete_login(mock_client):
+    """Run switch_complete_login with a pending authenticator that yields _TOKEN."""
     mock_auth = MagicMock()
     mock_auth.async_complete_login = AsyncMock()
-    mock_auth.session_token = "test-session-token-12345"
+    mock_auth.session_token = _TOKEN
 
     mock_http_session = MagicMock(closed=False)
     mock_http_session.close = AsyncMock()
-    mock_client = MagicMock()
-    mock_client.update = AsyncMock()
     server._state["pending_auth"] = mock_auth
     server._state["http_session"] = mock_http_session
     server._state["timezone"] = "Europe/London"
@@ -78,14 +87,65 @@ async def test_complete_login_success():
         from switch_parental_controls.auth import switch_complete_login
         from switch_parental_controls.models import CompleteLoginInput
 
-        ctx = MagicMock()
         params = CompleteLoginInput(redirect_url="npf71b963c1b7b6d119://auth#session_token=abc")
-        result = await switch_complete_login(params, ctx)
+        return await switch_complete_login(params, MagicMock())
 
-    assert "test-session-token-12345" in result
+
+def _assert_no_token(result):
+    """The result must not contain the token, neither raw nor shell-quoted."""
+    assert _TOKEN not in result
+    assert shlex.quote(_TOKEN) not in result
+    assert "test-session-token" not in result
+
+
+@pytest.mark.asyncio
+async def test_complete_login_success(config_home):
+    """switch_complete_login should log in, save the token and return only the file path."""
+    mock_client = MagicMock(update=AsyncMock())
+
+    result = await _complete_login(mock_client)
+
+    credentials = config_home / "switch-parental-controls" / "credentials"
+    assert credentials.read_text() == _TOKEN + "\n"
     assert "Login Successful" in result
+    assert str(credentials) in result
+    assert "next start" in result
+    assert "takes precedence" not in result
+    _assert_no_token(result)
     assert server._state["client"] is mock_client
     assert server._state["pending_auth"] is None
+
+
+@pytest.mark.asyncio
+async def test_complete_login_env_token_takes_precedence(config_home, monkeypatch):
+    """switch_complete_login should say that a set environment variable overrides the saved token."""
+    monkeypatch.setenv("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN", "old-token")
+
+    result = await _complete_login(MagicMock(update=AsyncMock()))
+
+    assert "takes precedence" in result
+    assert "Docker MCP Toolkit secret" in result
+    assert "switch-parental-controls login" in result
+    assert "old-token" not in result
+    _assert_no_token(result)
+
+
+@pytest.mark.asyncio
+async def test_complete_login_save_fails(config_home):
+    """switch_complete_login should keep the login if the token can't be saved, without leaking it."""
+    mock_client = MagicMock(update=AsyncMock())
+
+    with patch("switch_parental_controls.auth.save_token", side_effect=PermissionError("read-only file system")):
+        result = await _complete_login(mock_client)
+
+    assert "Login Successful" in result
+    assert "could not be saved" in result
+    assert "PermissionError: read-only file system" in result
+    assert "switch-parental-controls login" in result
+    _assert_no_token(result)
+    assert server._state["client"] is mock_client
+    assert server._state["pending_auth"] is None
+    assert not (config_home / "switch-parental-controls" / "credentials").exists()
 
 
 @pytest.mark.asyncio
@@ -120,7 +180,7 @@ async def test_get_login_url_failure():
 
 
 @pytest.mark.asyncio
-async def test_complete_login_replaces_closed_session():
+async def test_complete_login_replaces_closed_session(config_home):
     """switch_complete_login should give the pending authenticator a new session if the old one is closed."""
     mock_auth = MagicMock()
     mock_auth.async_complete_login = AsyncMock()
