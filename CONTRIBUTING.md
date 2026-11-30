@@ -1,0 +1,97 @@
+# Contributing
+
+## Setup
+
+You need [mise](https://mise.jdx.dev/). It installs uv, Node.js and the workflow linters in the versions of `mise.toml`, and uv installs the Python version from `.python-version`. Dependencies are locked in `uv.lock`.
+
+```sh
+mise install          # tools from mise.toml
+mise run install      # .venv with all dependencies from uv.lock (uv sync)
+```
+
+After changing dependencies in `pyproject.toml`, update `uv.lock` with `uv lock` and commit both. CI installs with `uv sync --locked` and fails if they don't match.
+
+Other tasks:
+
+```sh
+mise run lint             # ruff check and ruff format --check
+mise run lint-fix         # ruff check --fix
+mise run format           # ruff format
+mise run lint-tools       # check the MCP tool definitions with tdqs, report in tdqs.md
+mise run run              # start the MCP server over stdio
+mise run inspect          # open the MCP Inspector in the browser (needs npx)
+mise run build            # build the wheel and sdist into dist/
+mise run docker-build     # build the wheel, then the image udondan/switch-parental-controls
+mise run docker-register  # add the image to a Docker MCP Toolkit profile (optional profile argument)
+mise run docker           # both of the above
+```
+
+The locally built `udondan/switch-parental-controls:latest` takes the place of the published image, so the Docker MCP Toolkit runs the local build. `docker pull udondan/switch-parental-controls` switches back.
+
+## Code quality
+
+CI fails on any of these, so run them before pushing:
+
+```sh
+mise run lint
+mise run lint-tools
+qlty check --all
+qlty smells --all
+```
+
+[qlty](https://qlty.sh) uses `.qlty/qlty.toml`. `qlty check --all` must report no issues, and a pull request must not add code smells (complexity, duplication, many parameters or returns) compared to main.
+
+`mise run lint-tools` scores the MCP tool definitions with `tdqs lint`. Every warning or error fails, except the known false positive that `switch_set_day_restrictions` may be shadowed by `switch_clear_cache`.
+
+When you change a workflow in `.github/`, check it with `actionlint` and `zizmor .`, which mise installs.
+
+## Tests
+
+```sh
+mise run test               # unit tests
+mise run test-coverage      # unit tests with coverage, writes coverage.xml
+mise run test-integration   # integration tests against the real Nintendo API
+```
+
+A single test:
+
+```sh
+uv run pytest tests/test_devices.py::test_specific_name -v
+uv run pytest tests/test_cli.py -k "test_list_devices" -v
+```
+
+Every change needs unit tests and integration tests. Unit tests never call Nintendo: they mock the `NintendoParental` client and patch `switch_client`, with the mock factories in `tests/conftest.py`. Integration tests live in `tests/test_integration.py`, are marked `@pytest.mark.integration` and are read-only: they must never change a setting on the account. Changes to the setters are covered by unit tests only.
+
+Every line must be covered by the unit tests alone. `mise run test-coverage` fails below 100%, and Codecov checks the project and every changed line of a pull request against 100%.
+
+## The real Nintendo account
+
+The integration tests run against a real Nintendo Account. They need `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN`, from the environment or from a `.env` file in the repository root (ignored by git). Without it they are skipped. Use a token of your own account, run them one at a time and never in loops: bursts of requests look suspicious to Nintendo.
+
+To check a setter by hand, use `switch-parental-controls` through `uv run` or the MCP Inspector on your own console, and set the value back afterwards. The setters change the console right away.
+
+In CI, the integration tests run in the Test workflow with the token of one shared account, stored as a repository secret. All runs share that account, so every job waits for its turn through [boarding-gate](https://github.com/udondan/boarding-gate), one run at a time. Pull requests from forks don't get the secret and skip the integration tests.
+
+On pull requests, the `changes` job of `.github/workflows/test.yml` (`dorny/paths-filter`) decides whether the tests and the Docker job run. When the code or the image start depending on another file, add it to that filter, or the tests silently skip.
+
+## Documentation
+
+When you add or change a feature, update in the same pull request:
+
+- `README.md`, the reference for users. Every heading that belongs in the table of contents needs an explicit anchor with the kebab-case slug of its text, like `## <a name="my-section"></a>My Section`. PyPI strips the `id` of headings, so without the anchor the links of the table of contents do nothing there.
+- `skills/switch-parental-controls/SKILL.md`, if the feature is part of the CLI: a description, usage and concrete examples of the new command or option.
+
+## Commits
+
+Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+- `feat:` and `fix:` only for changes to the shipped package: a new feature, or a fix of broken behavior.
+- `build(deps):` for updates of runtime dependencies.
+- `chore:` for everything else that doesn't ship: tooling, CI, tests, development dependencies (`chore(deps):`).
+- `docs:` for documentation, `refactor:`, `perf:`, `test:` and `revert:` as usual.
+
+A scope is optional and not restricted. Pull requests are squash merged, and the commit takes the title of the pull request. `.github/workflows/pr-conventional-title.yml` checks that the title is a conventional commit.
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) reads the commits on main and keeps a release pull request open. `feat`, `fix`, `perf`, `revert`, `docs` and `build(deps)` commits appear in the changelog. Don't edit the version by hand: release-please sets it in `pyproject.toml`, `uv.lock` and `server.json`. Each release publishes the package to PyPI, the signed image to Docker Hub and the server to the MCP Registry.
