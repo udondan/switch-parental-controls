@@ -19,10 +19,15 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .private_files import private_dirs, write_private
+
+
+def _config_home() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
 
 def _cache_dir() -> Path:
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return config_home / "switch-parental-controls" / "cache"
+    return _config_home() / "switch-parental-controls" / "cache"
 
 
 def _cache_path(device_id: str, year: int, month: int) -> Path:
@@ -47,11 +52,15 @@ def load_data_cache(device_id: str, year: int, month: int) -> dict | None:
 
 
 def save_data_cache(device_id: str, year: int, month: int, data: dict) -> None:
-    """Write the monthly summary dict to the cache (best-effort; silently ignored on failure)."""
+    """Write the monthly summary dict to the cache (best-effort; silently ignored on failure).
+
+    The file is private (0600), and so are the directories below the config home
+    that lead to it (0700).
+    """
     with suppress(OSError):
         path = _cache_path(device_id, year, month)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2) + "\n")
+        private_dirs(_config_home(), path.parent)
+        write_private(path, json.dumps(data, indent=2) + "\n")
 
 
 def _device_dirs(base: Path, device_id: str | None) -> list[Path]:

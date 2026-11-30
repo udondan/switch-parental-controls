@@ -1,6 +1,9 @@
 """Tests for device_cache.py — cache I/O and device resolution."""
 
-from unittest.mock import MagicMock
+import os
+import stat
+import sys
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -11,6 +14,8 @@ from switch_parental_controls.device_cache import (
     resolve_device_id,
     save_cache,
 )
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="file modes have no effect on Windows")
 
 
 @pytest.fixture()
@@ -54,6 +59,30 @@ def test_save_cache_creates_parent_dirs(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "deep" / "path"))
     save_cache({"x": "y"})
     assert load_cache() == {"x": "y"}
+
+
+def _mode(path) -> int:
+    return stat.S_IMODE(path.stat().st_mode)
+
+
+@posix_only
+@pytest.mark.usefixtures("default_umask")
+def test_save_cache_creates_private_file_and_dir(cache_path):
+    save_cache({"abc123": "Switch #1"})
+    assert _mode(cache_path) == 0o600
+    assert _mode(cache_path.parent) == 0o700
+
+
+@posix_only
+@pytest.mark.usefixtures("default_umask")
+def test_save_cache_tightens_existing_file_and_dir(cache_path):
+    cache_path.parent.mkdir(mode=0o755)
+    cache_path.write_text("{}\n")
+    os.chmod(cache_path, 0o644)
+    save_cache({"abc123": "Switch #1"})
+    assert _mode(cache_path) == 0o600
+    assert _mode(cache_path.parent) == 0o700
+    assert load_cache() == {"abc123": "Switch #1"}
 
 
 # ---------------------------------------------------------------------------
@@ -136,9 +165,7 @@ def test_load_cache_not_a_dict(cache_path):
 
 
 def test_save_cache_ignores_write_errors(cache_path):
-    from unittest.mock import patch
-
-    with patch("pathlib.Path.write_text", side_effect=OSError("read-only")):
+    with patch("switch_parental_controls.private_files.os.replace", side_effect=OSError("read-only")):
         save_cache({"abc123": "Switch #1"})
     assert load_cache() == {}
 

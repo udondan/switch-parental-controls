@@ -1,5 +1,6 @@
 """Shared test fixtures for the Nintendo MCP server tests."""
 
+import os
 from datetime import time
 from unittest.mock import AsyncMock, MagicMock
 
@@ -196,3 +197,11 @@ async def reset_state():
     server._state["client"] = None
     server._state["http_session"] = None
     server._state["pending_auth"] = None
+
+
+@pytest.fixture()
+def default_umask():
+    """Use the common umask 022, which would give 0755 directories and 0644 files."""
+    old = os.umask(0o022)
+    yield
+    os.umask(old)

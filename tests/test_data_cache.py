@@ -1,6 +1,10 @@
 """Tests for historic data cache module."""
 
 import json
+import os
+import stat
+import sys
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -11,6 +15,8 @@ from switch_parental_controls.data_cache import (
     load_data_cache,
     save_data_cache,
 )
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="file modes have no effect on Windows")
 
 
 @pytest.fixture(autouse=True)
@@ -108,6 +114,49 @@ def test_save_creates_parent_dirs(tmp_path, monkeypatch):
     assert path.exists()
 
 
+def _mode(path) -> int:
+    return stat.S_IMODE(path.stat().st_mode)
+
+
+def _cache_chain(tmp_path):
+    """The directories from switch-parental-controls/ down to the device directory, and the file."""
+    app_dir = tmp_path / "switch-parental-controls"
+    dirs = [app_dir, app_dir / "cache", app_dir / "cache" / "dev-a"]
+    return dirs, dirs[-1] / "2025-12.json"
+
+
+@posix_only
+@pytest.mark.usefixtures("default_umask")
+def test_save_creates_private_file_and_dirs(tmp_path):
+    save_data_cache("dev-a", 2025, 12, {"key": "val"})
+    dirs, path = _cache_chain(tmp_path)
+    assert _mode(path) == 0o600
+    assert [_mode(d) for d in dirs] == [0o700, 0o700, 0o700]
+
+
+@posix_only
+@pytest.mark.usefixtures("default_umask")
+def test_save_tightens_existing_file_and_dirs(tmp_path):
+    dirs, path = _cache_chain(tmp_path)
+    dirs[-1].mkdir(parents=True, mode=0o755)
+    for d in dirs:
+        os.chmod(d, 0o755)
+    path.write_text("{}\n")
+    os.chmod(path, 0o644)
+    save_data_cache("dev-a", 2025, 12, {"key": "val"})
+    assert _mode(path) == 0o600
+    assert [_mode(d) for d in dirs] == [0o700, 0o700, 0o700]
+    assert load_data_cache("dev-a", 2025, 12) == {"key": "val"}
+
+
+@posix_only
+@pytest.mark.usefixtures("default_umask")
+def test_save_keeps_mode_of_config_home(tmp_path):
+    os.chmod(tmp_path, 0o755)
+    save_data_cache("dev-a", 2025, 12, {"key": "val"})
+    assert _mode(tmp_path) == 0o755
+
+
 # --- clear_data_cache ---
 
 
@@ -186,9 +235,7 @@ def test_clear_removes_empty_device_dir(tmp_path, monkeypatch):
 
 def test_save_ignores_write_errors():
     """Should silently skip caching if the file can't be written."""
-    from unittest.mock import patch
-
-    with patch("pathlib.Path.write_text", side_effect=OSError("read-only")):
+    with patch("switch_parental_controls.private_files.os.replace", side_effect=OSError("read-only")):
         save_data_cache("dev-a", 2026, 1, {"dummy": True})
     assert load_data_cache("dev-a", 2026, 1) is None
 

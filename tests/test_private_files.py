@@ -7,17 +7,10 @@ from unittest.mock import patch
 
 import pytest
 
-from switch_parental_controls.private_files import private_dir, write_private
+from switch_parental_controls.private_files import private_dir, private_dirs, write_private
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="file modes have no effect on Windows")
-
-
-@pytest.fixture(autouse=True)
-def default_umask():
-    """Run every test with the common umask 022, which would give 0755 and 0644."""
-    old = os.umask(0o022)
-    yield
-    os.umask(old)
+pytestmark = pytest.mark.usefixtures("default_umask")
 
 
 def _mode(path) -> int:
@@ -46,6 +39,24 @@ def test_private_dir_keeps_mode_of_parent(tmp_path):
     parent.mkdir(mode=0o755)
     private_dir(parent / "private")
     assert _mode(parent) == 0o755
+
+
+@posix_only
+def test_private_dirs_makes_each_level_private(tmp_path):
+    (tmp_path / "a").mkdir(mode=0o755)
+    private_dirs(tmp_path, tmp_path / "a" / "b" / "c")
+    for path in (tmp_path / "a", tmp_path / "a" / "b", tmp_path / "a" / "b" / "c"):
+        assert _mode(path) == 0o700
+
+
+def test_private_dirs_keeps_base_and_rejects_outside_path(tmp_path):
+    base = tmp_path / "base"
+    base.mkdir()
+    before = base.stat().st_mode
+    private_dirs(base, base / "child")
+    assert base.stat().st_mode == before
+    with pytest.raises(ValueError):
+        private_dirs(base, tmp_path / "other")
 
 
 @posix_only

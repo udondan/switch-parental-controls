@@ -21,6 +21,17 @@ def private_dir(path: Path) -> None:
     os.chmod(path, 0o700)
 
 
+def private_dirs(base: Path, path: Path) -> None:
+    """Make every directory below base up to and including path private (0700).
+
+    The base directory itself keeps its mode. Path must be inside base.
+    """
+    current = base
+    for part in path.relative_to(base).parts:
+        current = current / part
+        private_dir(current)
+
+
 def write_private(path: Path, text: str) -> None:
     """Atomically replace the file with the text, with mode 0600.
 
