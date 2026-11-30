@@ -15,12 +15,20 @@ from switch_parental_controls.server import DEFAULT_TIMEZONE, _state, mcp
 from switch_parental_controls.utils import ToolError, handle_error, require_client, to_json
 
 
-def tool_annotations(title: str, *, read_only: bool, idempotent: bool = True, open_world: bool = True) -> dict:
-    """Build the MCP tool annotations. None of the tools is destructive."""
+def tool_annotations(
+    title: str, read_only: bool, destructive: bool = False, idempotent: bool = True, open_world: bool = True
+) -> dict:
+    """Build the MCP tool annotations.
+
+    `destructive` marks a tool that overwrites a setting or deletes data, so
+    clients can ask before calling it. A read-only tool can't be destructive.
+    """
+    if read_only and destructive:
+        raise ValueError(f"Tool '{title}' can't be both read-only and destructive")
     return {
         "title": title,
         "readOnlyHint": read_only,
-        "destructiveHint": False,
+        "destructiveHint": destructive,
         "idempotentHint": idempotent,
         "openWorldHint": open_world,
     }

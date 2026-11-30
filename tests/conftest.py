@@ -11,6 +11,25 @@ PLAYER_ID = "player-001"
 PLAYER_NICKNAME = "TestKid"
 PLAYER_AVATAR = "https://example.com/avatar.png"
 
+# Tools that change something, split by whether they overwrite a setting or
+# delete data (destructive) or not. Every tool that isn't read-only belongs in
+# one of the two sets.
+DESTRUCTIVE_TOOLS = {
+    "switch_set_daily_playtime_limit",
+    "switch_set_timer_mode",
+    "switch_set_day_restrictions",
+    "switch_set_restriction_mode",
+    "switch_set_content_restriction_level",
+    "switch_set_bedtime_alarm",
+    "switch_set_bedtime_end_time",
+    "switch_clear_cache",
+    "switch_set_app_allow_list",
+}
+NON_DESTRUCTIVE_TOOLS = {
+    "switch_add_extra_time",
+    "switch_complete_login",
+}
+
 _DEVICE_DEFAULTS = {
     "device_id": "device-001",
     "name": "My Switch",

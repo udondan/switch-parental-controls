@@ -378,6 +378,8 @@ Requires Docker Desktop with the MCP Toolkit enabled.
 
 ### <a name="available-tools"></a>Available Tools
 
+Tools that overwrite a setting or delete data are marked as destructive (`destructiveHint`), so MCP clients can ask for confirmation before calling them: all `switch_set_*` tools and `switch_clear_cache`. `switch_add_extra_time` only adds time and isn't marked. The `get` and `list` tools are read-only.
+
 #### Authentication Tools
 
 | Tool                    | Description                                                   |

@@ -610,3 +610,26 @@ async def test_playtime_player_filter_current_month_json(first_device_id, first_
     data = json.loads(result)
     assert data["player_id"] == first_player_id
     assert isinstance(data["days"], list)
+
+
+async def test_destructive_hints_seen_by_an_mcp_client(monkeypatch, tmp_path):
+    """An MCP client session lists the setters that overwrite settings or delete data as destructive.
+
+    Only lists the tools, never calls one. The token is removed for the session so
+    its startup doesn't log in again; the test is about what a client sees.
+    """
+    from mcp import Client
+
+    from switch_parental_controls import server
+    from tests.conftest import DESTRUCTIVE_TOOLS, NON_DESTRUCTIVE_TOOLS
+
+    monkeypatch.delenv("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+
+    async with Client(server.mcp) as client:
+        tools = (await client.list_tools()).tools
+
+    destructive = {tool.name for tool in tools if tool.annotations.destructive_hint}
+    changing = {tool.name for tool in tools if not tool.annotations.read_only_hint}
+    assert destructive == DESTRUCTIVE_TOOLS
+    assert changing == DESTRUCTIVE_TOOLS | NON_DESTRUCTIVE_TOOLS

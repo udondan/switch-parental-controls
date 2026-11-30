@@ -71,7 +71,7 @@ def _playtime_limit_message(minutes: int, device) -> str:
 @model_tool(
     "switch_set_daily_playtime_limit",
     SetPlaytimeLimitInput,
-    tool_annotations("Set Daily Playtime Limit", read_only=False),
+    tool_annotations("Set Daily Playtime Limit", read_only=False, destructive=True),
 )
 async def switch_set_daily_playtime_limit(params: SetPlaytimeLimitInput, ctx: Context) -> str:
     """Set the daily playtime limit of a device, or remove it with minutes=-1.
@@ -119,7 +119,9 @@ async def switch_add_extra_time(params: AddExtraTimeInput, ctx: Context) -> str:
     )
 
 
-@model_tool("switch_set_timer_mode", SetTimerModeInput, tool_annotations("Set Timer Mode", read_only=False))
+@model_tool(
+    "switch_set_timer_mode", SetTimerModeInput, tool_annotations("Set Timer Mode", read_only=False, destructive=True)
+)
 async def switch_set_timer_mode(params: SetTimerModeInput, ctx: Context) -> str:
     """Choose between one limit for every day (DAILY) and one per weekday (EACH_DAY_OF_THE_WEEK).
 
@@ -186,7 +188,7 @@ async def _set_day_restrictions(device, params: SetDayRestrictionsInput) -> None
 @model_tool(
     "switch_set_day_restrictions",
     SetDayRestrictionsInput,
-    tool_annotations("Set Per-Day Restrictions", read_only=False),
+    tool_annotations("Set Per-Day Restrictions", read_only=False, destructive=True),
 )
 async def switch_set_day_restrictions(params: SetDayRestrictionsInput, ctx: Context) -> str:
     """Set the playtime limit and bedtime of one weekday.
@@ -219,7 +221,9 @@ _RESTRICTION_MODE_DESCRIPTIONS = {
 
 
 @model_tool(
-    "switch_set_restriction_mode", SetRestrictionModeInput, tool_annotations("Set Restriction Mode", read_only=False)
+    "switch_set_restriction_mode",
+    SetRestrictionModeInput,
+    tool_annotations("Set Restriction Mode", read_only=False, destructive=True),
 )
 async def switch_set_restriction_mode(params: SetRestrictionModeInput, ctx: Context) -> str:
     """Choose what happens when the playtime limit is reached: suspend the game or only show an alarm.
@@ -245,7 +249,7 @@ async def switch_set_restriction_mode(params: SetRestrictionModeInput, ctx: Cont
 @model_tool(
     "switch_set_content_restriction_level",
     SetContentRestrictionInput,
-    tool_annotations("Set Content Restriction Level", read_only=False),
+    tool_annotations("Set Content Restriction Level", read_only=False, destructive=True),
 )
 async def switch_set_content_restriction_level(params: SetContentRestrictionInput, ctx: Context) -> str:
     """Set which games may start, by age rating, for all apps of a device.
@@ -278,7 +282,11 @@ async def _set_bedtime_time(params: SetBedtimeAlarmInput | SetBedtimeEndInput, s
     )
 
 
-@model_tool("switch_set_bedtime_alarm", SetBedtimeAlarmInput, tool_annotations("Set Bedtime Alarm", read_only=False))
+@model_tool(
+    "switch_set_bedtime_alarm",
+    SetBedtimeAlarmInput,
+    tool_annotations("Set Bedtime Alarm", read_only=False, destructive=True),
+)
 async def switch_set_bedtime_alarm(params: SetBedtimeAlarmInput, ctx: Context) -> str:
     """Set the time from which a device shows the bedtime alarm, for every day.
 
@@ -297,7 +305,9 @@ async def switch_set_bedtime_alarm(params: SetBedtimeAlarmInput, ctx: Context) -
 
 
 @model_tool(
-    "switch_set_bedtime_end_time", SetBedtimeEndInput, tool_annotations("Set Bedtime End Time", read_only=False)
+    "switch_set_bedtime_end_time",
+    SetBedtimeEndInput,
+    tool_annotations("Set Bedtime End Time", read_only=False, destructive=True),
 )
 async def switch_set_bedtime_end_time(params: SetBedtimeEndInput, ctx: Context) -> str:
     """Set the time in the morning from which a device can be used again, for every day.
@@ -319,7 +329,7 @@ async def switch_set_bedtime_end_time(params: SetBedtimeEndInput, ctx: Context) 
 @model_tool(
     "switch_clear_cache",
     ClearCacheInput,
-    tool_annotations("Clear Historic Data Cache", read_only=False, open_world=False),
+    tool_annotations("Clear Historic Data Cache", read_only=False, destructive=True, open_world=False),
 )
 async def switch_clear_cache(params: ClearCacheInput, ctx: Context) -> str:
     """Delete the local copies of past monthly summaries, so they are fetched again.
