@@ -10,8 +10,16 @@ from mcp.server.mcpserver import Context
 
 from switch_parental_controls.data_cache import is_current_month, load_data_cache, save_data_cache
 from switch_parental_controls.models import MonthlySummaryInput, ResponseFormat
-from switch_parental_controls.tools import get_device, get_timezone, model_tool, tool_annotations
-from switch_parental_controls.utils import MONTH_LABEL_FORMAT, ToolError, format_minutes, handle_error, to_json
+from switch_parental_controls.tools import device_name, get_device, get_timezone, model_tool, tool_annotations
+from switch_parental_controls.utils import (
+    MONTH_LABEL_FORMAT,
+    ToolError,
+    format_minutes,
+    handle_error,
+    to_json,
+    untrusted_data,
+    untrusted_text,
+)
 
 
 async def known_player_nickname(device, player_id: str) -> str | None:
@@ -25,7 +33,7 @@ async def known_player_nickname(device, player_id: str) -> str | None:
     player = device.players.get(player_id)
     if player is None:
         return None
-    return player.nickname or player_id
+    return untrusted_text(player.nickname) or player_id
 
 
 def empty_player_entry(player_id: str, nickname: str) -> dict:
@@ -87,10 +95,12 @@ def _month_label(summary: dict) -> str:
 
 def _player_summary(device, entry: dict, player_id: str, month_label: str) -> str:
     """Markdown summary of one player."""
-    nickname = entry.get("profile", {}).get("nickname", player_id)
+    nickname = untrusted_text(entry.get("profile", {}).get("nickname", player_id))
     player_daily = sorted_daily_stats(entry.get("summary", {}))
     lines = [
-        f"# Monthly Summary — {nickname} on {device.name}",
+        "# Monthly Summary",
+        f"**Device**: {device_name(device)}",
+        f"**Player**: {nickname}",
         f"**Period**: {month_label}",
         f"**Total playtime**: {format_minutes(total_time(player_daily))}",
         "",
@@ -106,7 +116,8 @@ def _device_summary(device, summary: dict, month_label: str) -> str:
     """Markdown summary of the device with the total time of each player."""
     daily_stats = summary.get("overall", {}).get("dailyStats", [])
     lines = [
-        f"# Monthly Summary — {device.name}",
+        "# Monthly Summary",
+        f"**Device**: {device_name(device)}",
         f"**Period**: {month_label}",
         f"**Total playtime**: {format_minutes(total_time(daily_stats))}",
         "",
@@ -115,9 +126,9 @@ def _device_summary(device, summary: dict, month_label: str) -> str:
     if players:
         lines.append("## Players")
         for player in players:
-            nickname = player.get("profile", {}).get("nickname", "Unknown")
+            nickname = untrusted_text(player.get("profile", {}).get("nickname", "Unknown"))
             play_time = total_time(player.get("summary", {}).get("dailyStats", []))
-            lines.append(f"- **{nickname}**: {format_minutes(play_time)}")
+            lines.append(f"- **Playtime**: {format_minutes(play_time)} — **Player**: {nickname}")
         lines.append("")
     return "\n".join(lines)
 
@@ -128,7 +139,7 @@ async def _requested_player_entry(device, summary: dict, player_id: str) -> dict
     if entry is None:
         raise ToolError(
             f"Error: Player '{player_id}' not found in monthly summary for "
-            f"device '{device.name}'. Use switch_list_players to see available player IDs."
+            f"device '{device_name(device)}'. Use switch_list_players to see available player IDs."
         )
     return entry
 
@@ -160,13 +171,13 @@ async def switch_get_monthly_summary(params: MonthlySummaryInput, ctx: Context) 
         use_cache = cacheable and not params.skip_cache
         summary = await load_monthly_summary(device, params.device_id, params.year, params.month, use_cache)
         if summary is None:
-            raise ToolError(f"No monthly summary available for device '{device.name}'.")
+            raise ToolError(f"No monthly summary available for device '{device_name(device)}'.")
 
         entry = await _requested_player_entry(device, summary, params.player_id) if params.player_id else None
 
         if params.response_format == ResponseFormat.JSON:
             content = {"player": entry} if params.player_id else {"summary": summary}
-            return to_json({"device_name": device.name, **content})
+            return to_json({"device_name": device_name(device), **untrusted_data(content)})
 
         month_label = _month_label(summary)
         if entry is not None:

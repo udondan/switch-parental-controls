@@ -14,6 +14,8 @@ import json
 import os
 from pathlib import Path
 
+from switch_parental_controls.utils import untrusted_text
+
 from .private_files import private_dir, write_private
 
 
@@ -60,7 +62,7 @@ def _match_device(cache: dict[str, str], name_or_id: str) -> str | None:
 
 
 def _candidates(cache: dict[str, str]) -> str:
-    return ", ".join(f"'{name}' ({did})" for did, name in cache.items())
+    return ", ".join(f"'{untrusted_text(name)}' ({did})" for did, name in cache.items())
 
 
 def resolve_device_id(client, name_or_id: str | None) -> str:

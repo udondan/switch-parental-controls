@@ -7,7 +7,15 @@ import pytest
 from pynintendoparental.player import PlayerRegistry
 
 from switch_parental_controls import server
-from tests.conftest import make_mock_client, make_mock_device, make_mock_player
+from tests.conftest import (
+    EVIL_NAME,
+    SAFE_EVIL_NAME,
+    assert_json_without_control_characters,
+    make_mock_application,
+    make_mock_client,
+    make_mock_device,
+    make_mock_player,
+)
 
 
 @pytest.fixture
@@ -156,3 +164,60 @@ async def test_get_player_without_apps_played_today(mock_player):
     result = await switch_get_player(PlayerInput(device_id="device-001", player_id="player-001"), MagicMock())
 
     assert result.endswith("\nNo apps played today.")
+
+
+# --- names from the Nintendo account are untrusted ---
+
+
+@pytest.fixture
+def evil_names(mock_device, mock_player):
+    """Device, player and the app played today have names with control characters."""
+    mock_device.name = EVIL_NAME
+    mock_player.nickname = EVIL_NAME
+    mock_device.applications.add_application(make_mock_application(name=EVIL_NAME))
+
+
+async def test_list_players_untrusted_names(evil_names):
+    from switch_parental_controls.models import DeviceInput, ResponseFormat
+    from switch_parental_controls.players import switch_list_players
+
+    markdown = await switch_list_players(DeviceInput(device_id="device-001"), MagicMock())
+    result = await switch_list_players(
+        DeviceInput(device_id="device-001", response_format=ResponseFormat.JSON), MagicMock()
+    )
+
+    lines = markdown.splitlines()
+    assert lines[:2] == ["# Players", f"**Device**: {SAFE_EVIL_NAME}"]
+    assert f"## Player: {SAFE_EVIL_NAME}" in lines
+    assert_json_without_control_characters(result)
+    data = json.loads(result)
+    assert data["device_name"] == SAFE_EVIL_NAME
+    assert data["players"][0]["nickname"] == SAFE_EVIL_NAME
+
+
+async def test_list_players_empty_untrusted_name(evil_names, mock_device):
+    from switch_parental_controls.models import DeviceInput
+    from switch_parental_controls.players import switch_list_players
+
+    mock_device.players = PlayerRegistry()
+    result = await switch_list_players(DeviceInput(device_id="device-001"), MagicMock())
+
+    assert result == f"No players found on device '{SAFE_EVIL_NAME}'."
+
+
+async def test_get_player_untrusted_names(evil_names):
+    from switch_parental_controls.models import PlayerInput, ResponseFormat
+    from switch_parental_controls.players import switch_get_player
+
+    markdown = await switch_get_player(PlayerInput(device_id="device-001", player_id="player-001"), MagicMock())
+    result = await switch_get_player(
+        PlayerInput(device_id="device-001", player_id="player-001", response_format=ResponseFormat.JSON), MagicMock()
+    )
+
+    lines = markdown.splitlines()
+    assert lines[0] == f"# Player: {SAFE_EVIL_NAME}"
+    assert f"- **Playtime**: 30m — **Application**: {SAFE_EVIL_NAME}" in lines
+    assert_json_without_control_characters(result)
+    data = json.loads(result)
+    assert data["device_name"] == SAFE_EVIL_NAME
+    assert data["player"]["nickname"] == SAFE_EVIL_NAME

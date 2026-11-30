@@ -6,15 +6,22 @@ Provides tools to read player information associated with Nintendo Switch device
 from mcp.server.mcpserver import Context
 
 from switch_parental_controls.models import DeviceInput, PlayerInput, ResponseFormat
-from switch_parental_controls.tools import DeviceListing, get_device, list_device_items, model_tool, tool_annotations
-from switch_parental_controls.utils import ToolError, format_minutes, handle_error, to_json
+from switch_parental_controls.tools import (
+    DeviceListing,
+    device_name,
+    get_device,
+    list_device_items,
+    model_tool,
+    tool_annotations,
+)
+from switch_parental_controls.utils import ToolError, format_minutes, handle_error, to_json, untrusted_text
 
 
 def _player_to_dict(player) -> dict:
     """Convert a Player object to a serializable dictionary."""
     return {
         "player_id": player.player_id,
-        "nickname": player.nickname,
+        "nickname": untrusted_text(player.nickname),
         "player_image": player.player_image,
         "today_playing_time_minutes": player.playing_time,
         "apps_played_today": player.apps,
@@ -24,7 +31,7 @@ def _player_to_dict(player) -> dict:
 def _player_list_entry(player) -> list[str]:
     """Markdown lines for one player in the player list."""
     lines = [
-        f"## {player.nickname}",
+        f"## Player: {untrusted_text(player.nickname)}",
         f"- **Player ID**: `{player.player_id}`",
         f"- **Today's playtime**: {format_minutes(player.playing_time)}",
     ]
@@ -37,7 +44,7 @@ def _player_list_entry(player) -> list[str]:
 _PLAYERS = DeviceListing(
     attribute="players",
     empty_message="No players found on device '{name}'.",
-    heading="# Players on {name}",
+    heading="# Players",
     to_dict=_player_to_dict,
     entry_lines=_player_list_entry,
 )
@@ -68,7 +75,7 @@ def _find_player(device, player_id: str):
         return device.get_player(player_id)
     except ValueError:
         raise ToolError(
-            f"Error: Player '{player_id}' not found on device '{device.name}'. "
+            f"Error: Player '{player_id}' not found on device '{device_name(device)}'. "
             "Use switch_list_players to see available player IDs."
         ) from None
 
@@ -76,7 +83,7 @@ def _find_player(device, player_id: str):
 def _app_name(device, app_id: str) -> str:
     """Name of the application, or its ID if the device doesn't know it."""
     app = device.applications.get_application(app_id) if app_id in device.applications else None
-    return app.name if app else app_id
+    return untrusted_text(app.name) if app else app_id
 
 
 def _apps_played_today(device, player) -> list[str]:
@@ -86,14 +93,15 @@ def _apps_played_today(device, player) -> list[str]:
     lines = ["", "## Apps Played Today"]
     for app_entry in player.apps:
         app_id = app_entry.get("meta", {}).get("applicationId", "unknown")
-        lines.append(f"- **{_app_name(device, app_id)}**: {format_minutes(app_entry.get('playingTime', 0))}")
+        playtime = format_minutes(app_entry.get("playingTime", 0))
+        lines.append(f"- **Playtime**: {playtime} — **Application**: {_app_name(device, app_id)}")
     return lines
 
 
 def _player_details(device, player) -> str:
     """Markdown details of one player."""
     lines = [
-        f"# {player.nickname}",
+        f"# Player: {untrusted_text(player.nickname)}",
         f"**Player ID**: `{player.player_id}`",
         f"**Today's playtime**: {format_minutes(player.playing_time)}",
     ]
@@ -125,7 +133,7 @@ async def switch_get_player(params: PlayerInput, ctx: Context) -> str:
         player = _find_player(device, params.player_id)
 
         if params.response_format == ResponseFormat.JSON:
-            return to_json({"device_name": device.name, "player": _player_to_dict(player)})
+            return to_json({"device_name": device_name(device), "player": _player_to_dict(player)})
         return _player_details(device, player)
 
     except Exception as e:

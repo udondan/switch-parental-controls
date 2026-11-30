@@ -1,6 +1,7 @@
 """Shared utility functions for the Nintendo MCP server."""
 
 import json
+import re
 from datetime import datetime, time
 from typing import Any
 
@@ -105,3 +106,31 @@ def require_client(client: Any) -> str | None:
             "before starting the server, or call switch_get_login_url to start the interactive login flow."
         )
     return None
+
+
+# C0 and C1 control characters (newlines and tabs included), the Unicode line and
+# paragraph separators and the bidirectional formatting characters.
+_UNSAFE_CHARACTERS = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]+")
+
+
+def untrusted_text(value: Any) -> str:
+    """Make third-party text (device, player or application names) safe to put on one line.
+
+    Each run of control, line separator or bidi formatting characters becomes a
+    single space, so the text can't start a new line or change the layout of a
+    result. None becomes an empty string, other values their str().
+    """
+    if value is None:
+        return ""
+    return _UNSAFE_CHARACTERS.sub(" ", str(value)).strip()
+
+
+def untrusted_data(data: Any) -> Any:
+    """Apply untrusted_text() to every string in raw API data (dicts, lists, strings)."""
+    if isinstance(data, str):
+        return untrusted_text(data)
+    if isinstance(data, dict):
+        return {key: untrusted_data(value) for key, value in data.items()}
+    if isinstance(data, list):
+        return [untrusted_data(value) for value in data]
+    return data
