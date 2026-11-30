@@ -124,6 +124,8 @@ async def test_complete_login_env_token_takes_precedence(config_home, monkeypatc
     result = await _complete_login(MagicMock(update=AsyncMock()))
 
     assert "takes precedence" in result
+    assert "Docker MCP Toolkit secret" in result
+    assert "switch-parental-controls login" in result
     assert "old-token" not in result
     _assert_no_token(result)
 

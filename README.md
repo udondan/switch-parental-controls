@@ -360,6 +360,8 @@ Requires Docker Desktop with the MCP Toolkit enabled.
    docker mcp secret set switch-parental-controls.session_token=your-token-here
    ```
 
+   The Toolkit requires this secret, and it takes precedence over the token that `switch_complete_login` saves. When the token expires, logging in through the MCP tools only lasts until the container stops. Get a new token with `docker run --rm -it udondan/switch-parental-controls login`, which shows it in your terminal, and set the secret again.
+
 3. Optionally set timezone and language. Without them, the defaults `Europe/London` and `en-GB` apply:
 
    ```bash

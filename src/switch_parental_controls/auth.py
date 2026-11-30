@@ -137,7 +137,9 @@ def _save_token_message(session_token: str) -> str:
     message = f"The session token was saved to `{path}`. The server uses it on its next start."
     if os.environ.get("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN"):
         message += (
-            " The SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN environment variable is set and takes precedence: "
-            "remove it from the server configuration to use the saved token."
+            " But the SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN environment variable is set and takes precedence, "
+            "so the next start uses that token instead. Remove the variable from the server configuration, or, "
+            "where it is required (e.g. a Docker MCP Toolkit secret), replace its value with a new token from "
+            "`switch-parental-controls login`, which shows the token in your terminal."
         )
     return message
