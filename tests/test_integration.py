@@ -572,6 +572,25 @@ async def test_playtime_player_filter_current_month(first_device_id, first_playe
     assert "Error: Player" not in result
 
 
+async def test_get_player_shows_apps_played_today(first_device_id, first_player_id, real_client):
+    """Every player's apps played today come out as names and minutes, in markdown and JSON."""
+    from switch_parental_controls.models import PlayerInput, ResponseFormat
+    from switch_parental_controls.players import switch_get_player
+
+    for player in real_client.devices[first_device_id].players:
+        params = PlayerInput(device_id=first_device_id, player_id=player.player_id)
+        markdown = await switch_get_player(params, MagicMock())
+        assert not markdown.startswith("Error"), markdown
+        assert ("## Apps Played Today" in markdown) == bool(player.apps)
+
+        params = PlayerInput(device_id=first_device_id, player_id=player.player_id, response_format=ResponseFormat.JSON)
+        apps = json.loads(await switch_get_player(params, MagicMock()))["player"]["apps_played_today"]
+        assert len(apps) == len(player.apps)
+        for app in apps:
+            assert set(app) == {"application_id", "name", "playing_time_minutes"}
+            assert isinstance(app["playing_time_minutes"], int)
+
+
 async def test_playtime_player_filter_past_month(first_device_id, first_player_id):
     """Daily breakdown for a past month filtered by player should return per-player daily stats."""
     from switch_parental_controls.models import PlaytimeInput
