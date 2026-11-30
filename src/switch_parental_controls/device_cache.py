@@ -14,6 +14,8 @@ import json
 import os
 from pathlib import Path
 
+from .private_files import private_dir, write_private
+
 
 def _cache_path() -> Path:
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -32,11 +34,14 @@ def load_cache() -> dict[str, str]:
 
 
 def save_cache(devices: dict[str, str]) -> None:
-    """Write {device_id: device_name} to the cache file (best-effort; silently ignored on failure)."""
+    """Write {device_id: device_name} to the cache file (best-effort; silently ignored on failure).
+
+    The file is private (0600) and so is its directory (0700).
+    """
     try:
         path = _cache_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(devices, indent=2) + "\n")
+        private_dir(path.parent)
+        write_private(path, json.dumps(devices, indent=2) + "\n")
     except OSError:
         pass
 

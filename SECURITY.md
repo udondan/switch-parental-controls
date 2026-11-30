@@ -10,18 +10,15 @@ Please report vulnerabilities privately through [GitHub security advisories](htt
 
 ### Session token
 
-The session token gives access to the parental controls of every console linked to the account. It is read from `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN` or, if that is not set, from `~/.config/switch-parental-controls/credentials` (under `XDG_CONFIG_HOME` if set). The `login` command creates that file with mode `0600` on POSIX systems. A file that already exists keeps its mode, and on systems without POSIX file modes it is written with the default permissions. `logout` deletes the file.
+The session token gives access to the parental controls of every console linked to the account. It is read from `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN` or, if that is not set, from `~/.config/switch-parental-controls/credentials` (under `XDG_CONFIG_HOME` if set). `login` and the MCP tool `switch_complete_login` write that file with mode `0600` and its directory with mode `0700` on POSIX systems, and tighten an existing file or directory with wider permissions. On systems without POSIX file modes, they are written with the default permissions. `logout` deletes the file.
 
-Both ways of logging in show the token in plain text:
-
-- `switch-parental-controls login` prints an `export SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN=...` line after saving the token.
-- The MCP tool `switch_complete_login` returns the token in its result, so it becomes part of the conversation with the AI assistant and of whatever that client and its model provider store. The MCP server does not save the token. To keep it out of the conversation, log in with the CLI instead.
+`switch-parental-controls login` prints an `export SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN=...` line after saving the token, so it shows up in your terminal. The MCP tool `switch_complete_login` saves the token but never returns it, so it stays out of the conversation with the AI assistant.
 
 ### Personal data
 
 The tools read data about the children who use the consoles: device and player names, playtime per day and per application, limits, bedtime and content restrictions. Through the MCP server, this data goes to the AI assistant and its model provider.
 
-Local caches live next to the credentials file, written with the default file permissions:
+Local caches live next to the credentials file. On POSIX systems, they are written with mode `0600` and their directories with mode `0700`, and existing ones with wider permissions are tightened on the next write:
 
 - `devices`: the names and IDs of the consoles.
 - `cache/<device-id>/<YYYY>-<MM>.json`: the raw monthly summaries of past months.

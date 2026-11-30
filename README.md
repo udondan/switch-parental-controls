@@ -258,7 +258,7 @@ switch-parental-controls mcp
 
 **What is cached:** Raw API responses for months where both `--year` and `--month` are provided explicitly and the month is not the current calendar month. Data for the current month — and requests without an explicit year/month — always fetch live from the Nintendo API.
 
-**Cache location:** `~/.config/switch-parental-controls/cache/` (respects `XDG_CONFIG_HOME`), organised as `{device-id}/{YYYY}-{MM}.json`.
+**Cache location:** `~/.config/switch-parental-controls/cache/` (respects `XDG_CONFIG_HOME`), organised as `{device-id}/{YYYY}-{MM}.json`. The cache files and the device list in `~/.config/switch-parental-controls/devices` are written with mode `600` and their directories with mode `700`, so only your user can read them. Wider permissions of existing files and directories are tightened on the next write.
 
 **Bypassing the cache:** Pass `--no-cache` to `monthly-summary` or `playtime` to skip both reading from and writing to the cache. Useful when data looks unexpectedly stale.
 

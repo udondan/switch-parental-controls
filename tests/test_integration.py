@@ -518,6 +518,33 @@ def test_cli_uses_private_credentials_file(tmp_path, monkeypatch):
     assert len(result.output.strip()) > 0
 
 
+def test_cli_writes_private_caches(cli_runner, first_device_id, real_client, tmp_path):
+    """list-devices and a past month's monthly-summary write private caches (0600, dirs 0700)."""
+    import stat
+    import sys
+
+    from switch_parental_controls.cli import cli
+
+    device = real_client.devices[first_device_id]
+    device.get_monthly_summary = AsyncMock(return_value=device.last_month_summary)
+
+    result = cli_runner.invoke(cli, ["list-devices"])
+    assert result.exit_code == 0, result.output
+    result = cli_runner.invoke(
+        cli, ["monthly-summary", first_device_id, "--year", str(_PAST_YEAR), "--month", str(_PAST_MONTH)]
+    )
+    assert "Error: Not authenticated" not in result.output
+
+    app_dir = tmp_path / "switch-parental-controls"
+    device_dir = app_dir / "cache" / first_device_id
+    files = [app_dir / "devices", device_dir / f"{_PAST_YEAR}-{_PAST_MONTH:02d}.json"]
+    assert all(f.is_file() for f in files)
+    if sys.platform != "win32":
+        assert [stat.S_IMODE(f.stat().st_mode) for f in files] == [0o600, 0o600]
+        dirs = [app_dir, app_dir / "cache", device_dir]
+        assert [stat.S_IMODE(d.stat().st_mode) for d in dirs] == [0o700, 0o700, 0o700]
+
+
 # ---------------------------------------------------------------------------
 # Player filter integration tests
 # ---------------------------------------------------------------------------

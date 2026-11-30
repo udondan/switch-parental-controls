@@ -34,14 +34,6 @@ def test_save_and_load_token(credentials_path):
     assert load_token() == "secret"
 
 
-@pytest.fixture()
-def default_umask():
-    """Use the common umask 022, which would give 0755 and 0644."""
-    old = os.umask(0o022)
-    yield
-    os.umask(old)
-
-
 @posix_only
 @pytest.mark.usefixtures("default_umask")
 def test_save_token_creates_private_dir(credentials_path):
