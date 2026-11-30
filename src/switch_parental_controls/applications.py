@@ -87,7 +87,7 @@ def _allow_list_message(app, device, allow: bool) -> str:
 @model_tool(
     "switch_set_app_allow_list",
     SetAppAllowListInput,
-    tool_annotations("Set Application Allow-List Status", read_only=False),
+    tool_annotations("Set Application Allow-List Status", read_only=False, destructive=True),
 )
 async def switch_set_app_allow_list(params: SetAppAllowListInput, ctx: Context) -> str:
     """Allow one app regardless of the content restriction level, or remove that exception.
