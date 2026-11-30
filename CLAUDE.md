@@ -1,32 +1,8 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: its rules for setup, tests and commits apply to agents too.
 
-## Commands
-
-All commands use [mise](https://mise.jdx.dev/) as the task runner.
-
-```bash
-mise run install          # Create .venv and install all dependencies from uv.lock (uv sync)
-mise run test             # Run unit tests (excludes integration tests)
-mise run test-integration # Run integration tests against the real Nintendo API
-mise run lint             # Run ruff linter and format check
-mise run lint-fix         # Run ruff and auto-fix issues
-mise run format           # Format code with ruff
-mise run run              # Start the MCP server
-mise run inspect          # Open MCP Inspector (browser UI)
-mise run build            # Build the wheel and sdist into dist/ (uv build)
-mise run docker-build     # Build the wheel, then the Docker image udondan/switch-parental-controls
-mise run docker-register  # Add the image to a Docker MCP Toolkit profile (optional profile arg)
-mise run docker           # Both of the above
-```
-
-To run a single test:
-
-```bash
-uv run pytest tests/test_devices.py::test_specific_name -v
-uv run pytest tests/test_cli.py -k "test_list_devices" -v
-```
+@CONTRIBUTING.md
 
 ## Architecture
 
@@ -57,6 +33,7 @@ This is a dual-mode project: the same logic is exposed as both a **Click CLI** a
 | `device_cache.py` | Resolves device names→IDs; caches locally to avoid repeated API calls |
 | `data_cache.py` | Caches monthly summary responses; always re-fetches current month |
 | `credentials.py` | XDG-compliant token storage under `~/.config/switch-parental-controls/` |
+| `nintendo_compat.py` | Workaround for `pynintendoparental` (app version sent to the API), applied on import of the package; remove once upstream sends a newer version |
 | `utils.py` | `ToolError` and `handle_error()` for consistent error messages; `to_json()` for pretty-print JSON |
 
 ### Shared State
@@ -74,51 +51,21 @@ MCP tools are registered via `@model_tool(name, InputModel, tool_annotations(...
 
 The docstring is the tool description clients see: say in the first line what the tool does, then when to use it instead of its sibling tools, what it returns and the exact empty and error messages. Arguments are described in the `Field(description=...)` of the input model, not in the docstring.
 
-`mise run lint-tools` checks the tool definitions with `tdqs lint` (Glama's Tool Definition Quality Score) and runs in the test job of CI: every warning or error fails, except the known false positive that `switch_set_day_restrictions` may be shadowed by `switch_clear_cache`. The full report goes to `tdqs.md`.
-
 Tool bodies follow one pattern: `device = get_device(params.device_id)` inside `try`, and `except Exception as e: return handle_error(e)`. Helpers raise `ToolError` with a finished error message, which `handle_error()` returns unchanged.
 
-## Code Quality
-
-CI runs [qlty](https://qlty.sh) (`.qlty/qlty.toml`): `qlty check --all` must report no issues, and a pull request must not add code smells (complexity, duplication, many parameters or returns) compared to main. Check locally before pushing:
-
-```bash
-qlty check --all
-qlty smells --all
-```
-
-### Device Resolution
+## Device Resolution
 
 Devices can be specified by ID or name (case-insensitive). If only one device exists, it auto-selects. Resolution goes through `resolve_device_id()` which reads from the local device cache.
 
 ## Testing Patterns
 
-Every new feature or change must include both unit tests and integration tests — not one or the other. CI runs both suites with real Nintendo API credentials, so integration tests are treated as first-class and must pass before merging.
-
-In `.github/workflows/test.yml`, every job waits for boarding-gate (one run at a time, as all runs share the Nintendo account) and fails if it failed: while another run holds the turn, this branch likely needs a rebase anyway. On pull requests, the `changes` job (`dorny/paths-filter`) decides whether the tests and the Docker job run, and the integration tests only run after the unit tests passed. When the code or the image start depending on another file, add it to that filter, or the tests silently skip.
-
 - All async tests use `asyncio_mode = "auto"` (configured in `pyproject.toml`)
 - Shared mock factories (`make_mock_device`, `make_mock_client`) live in `conftest.py`
 - Mock the `NintendoParental` client at module level; patch `switch_client` to return `(mock_client, mock_session)`
-- Integration tests live in `tests/test_integration.py` and are marked `@pytest.mark.integration`
 
-## Keeping Docs and the Skill in Sync
+## Skill
 
-When adding or changing any feature:
-
-1. **README.md** — Update it to reflect the new or changed behavior. This is the user-facing reference.
-
-   Every heading added to README.md that belongs in the Table of Contents must include an explicit `<a name="...">` anchor, using the kebab-case slug of the heading text:
-
-   ```markdown
-   ## <a name="my-section"></a>My Section
-   ```
-
-   PyPI strips `id` attributes from headings during HTML sanitization, so without these anchors the ToC links silently do nothing on the PyPI project page. GitHub is unaffected — it ignores the `<a name>` and generates its own heading IDs.
-
-2. **CLI skill** — If the feature is exposed through the CLI, update the skill file at `skills/switch-parental-controls/SKILL.md` (inside this repository). Add a description, usage instructions, and concrete examples for the new command or flag.
-
-   > **Important:** Always edit `skills/switch-parental-controls/SKILL.md` inside this project. Never edit the globally installed skill in `~/.claude/skills/` — that file is a copy and will be overwritten. The project-local skill is the source of truth.
+Always edit `skills/switch-parental-controls/SKILL.md` inside this project. Never edit the globally installed skill in `~/.claude/skills/`: that file is a copy and will be overwritten.
 
 ## Environment Variables
 

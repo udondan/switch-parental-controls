@@ -41,8 +41,7 @@ A [CLI](#cli-usage) and [MCP (Model Context Protocol)](https://modelcontextproto
   - [MCP Client Configuration](#mcp-client-configuration)
   - [Docker MCP Toolkit](#docker-mcp-toolkit)
   - [Available Tools](#available-tools)
-- [Development](#development)
-- [CI](#ci)
+- [Security and contributing](#security-and-contributing)
 - [License](#license)
 - [Disclaimer](#disclaimer)
 
@@ -429,53 +428,13 @@ Requires Docker Desktop with the MCP Toolkit enabled.
 | `switch_list_applications`     | List all tracked applications on a device                 |
 | `switch_set_app_allow_list`    | Add/remove an app from the content restriction allow-list |
 
-## <a name="development"></a>Development
+## <a name="security-and-contributing"></a>Security and contributing
 
-Requires [mise](https://mise.jdx.dev/). It installs uv and the Python version from `.python-version`; dependencies are locked in `uv.lock`.
+Please report vulnerabilities privately, as described in [SECURITY.md](https://github.com/udondan/switch-parental-controls/blob/main/SECURITY.md). It also lists what the CLI and the MCP server store and send, and how to verify the signed Docker image.
 
-```bash
-# Install dependencies
-mise run install
+Each release uploads the package to PyPI and pushes the signed image `udondan/switch-parental-controls` (amd64 and arm64, tags `x.y.z`, `x.y`, `x`, `latest`) to Docker Hub.
 
-# Run tests
-mise run test
-
-# Run linter
-mise run lint
-
-# Fix lint issues
-mise run lint-fix
-
-# Open MCP Inspector (browser UI to test tools interactively)
-mise run inspect
-
-# Build the wheel, then the Docker image from it
-mise run docker-build
-
-# Add the local image to a Docker MCP Toolkit profile (default: switch-parental-controls)
-mise run docker-register [profile]
-
-# Both of the above
-mise run docker
-```
-
-The locally built `udondan/switch-parental-controls:latest` takes the place of the published image, so the Docker MCP Toolkit runs the local build. `docker pull udondan/switch-parental-controls` switches back.
-
-### MCP Inspector
-
-The `inspect` task launches the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) — a browser-based UI for testing MCP tools interactively without needing a full AI client.
-
-```bash
-mise run inspect
-```
-
-This opens the inspector connected to the switch_parental_controls server. You can call any tool directly from the UI, which is useful for testing the authentication flow and verifying tool responses.
-
-## <a name="ci"></a>CI
-
-Tests run automatically on pull requests via GitHub Actions. See [`.github/workflows/test.yml`](.github/workflows/test.yml). The `docker` job builds the image and lists its tools through the Docker MCP Gateway.
-
-Each release runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which uploads the package to PyPI and pushes the signed image `udondan/switch-parental-controls` (amd64 and arm64, tags `x.y.z`, `x.y`, `x`, `latest`) to Docker Hub.
+Setup, tests, the integration tests against a real Nintendo Account and the commit rules are in [CONTRIBUTING.md](https://github.com/udondan/switch-parental-controls/blob/main/CONTRIBUTING.md).
 
 ## <a name="license"></a>License
 
