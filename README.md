@@ -343,7 +343,7 @@ With the [Docker MCP Toolkit](https://docs.docker.com/ai/mcp-catalog-and-toolkit
 
 Requires Docker Desktop with the MCP Toolkit enabled.
 
-1. Download the server definition [`docker-mcp.yml`](docker-mcp.yml) and add it to a Toolkit profile. The Toolkit only reads such files from its catalogs directory:
+1. Download the server definition [`docker-mcp.yml`](https://github.com/udondan/switch-parental-controls/blob/main/docker-mcp.yml) and add it to a Toolkit profile. The Toolkit only reads such files from its catalogs directory:
 
    ```bash
    mkdir -p ~/.docker/mcp/catalogs
