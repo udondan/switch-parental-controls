@@ -490,6 +490,35 @@ def test_cli_clear_cache_no_files(cli_runner):
 
 
 # ---------------------------------------------------------------------------
+# Credentials file integration tests
+# ---------------------------------------------------------------------------
+
+
+def test_cli_uses_private_credentials_file(tmp_path, monkeypatch):
+    """A token saved by save_token is private (0600, dir 0700) and authenticates the CLI."""
+    import stat
+    import sys
+
+    from switch_parental_controls.cli import cli
+    from switch_parental_controls.credentials import load_token, save_token
+
+    token = os.environ["SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN"]
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN")
+
+    path = save_token(token)
+    if sys.platform != "win32":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert load_token() == token
+
+    result = CliRunner().invoke(cli, ["list-devices"])
+    assert result.exit_code == 0, result.output
+    assert "Error" not in result.output
+    assert len(result.output.strip()) > 0
+
+
+# ---------------------------------------------------------------------------
 # Player filter integration tests
 # ---------------------------------------------------------------------------
 
