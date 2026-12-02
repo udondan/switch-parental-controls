@@ -74,6 +74,8 @@ In CI, the integration tests run in the Test workflow with the token of one shar
 
 On pull requests, the `changes` job of `.github/workflows/test.yml` (`dorny/paths-filter`) decides whether the tests and the Docker job run. When the code or the image start depending on another file, add it to that filter, or the tests silently skip.
 
+CodeQL (`.github/workflows/codeql.yml`) runs from the Test workflow, one analysis per language, each only when its `codeql-<language>` filter matches. The `required` job covers it: a skipped analysis passes, and an analysis fails on an alert of severity `error` or of security severity high or above.
+
 ## Documentation
 
 When you add or change a feature, update in the same pull request:
