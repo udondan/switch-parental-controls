@@ -13,7 +13,7 @@
 [![Docker](https://img.shields.io/docker/v/udondan/switch-parental-controls?sort=semver&label=docker)](https://hub.docker.com/r/udondan/switch-parental-controls)
 [![Python](https://img.shields.io/pypi/pyversions/switch-parental-controls)](https://pypi.org/project/switch-parental-controls/)
 [![udondan/switch-parental-controls MCP server](https://glama.ai/mcp/servers/udondan/switch-parental-controls/badges/score.svg)](https://glama.ai/mcp/servers/udondan/switch-parental-controls)
-[![Tests](https://github.com/udondan/switch-parental-controls/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/switch-parental-controls/actions/workflows/test.yml)
+[![Test](https://github.com/udondan/switch-parental-controls/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/switch-parental-controls/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/udondan/switch-parental-controls/graph/badge.svg)](https://codecov.io/gh/udondan/switch-parental-controls)
 [![Maintainability](https://qlty.sh/gh/udondan/projects/switch-parental-controls/maintainability.svg)](https://qlty.sh/gh/udondan/projects/switch-parental-controls)
 [![License](https://img.shields.io/github/license/udondan/switch-parental-controls)](https://github.com/udondan/switch-parental-controls/blob/main/LICENSE)
