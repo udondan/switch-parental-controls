@@ -12,6 +12,8 @@ description: >
   directly to CLI commands covered here.
 ---
 
+# Switch Parental Controls
+
 ## Overview
 
 `switch-parental-controls` is a CLI (and MCP server) for managing Nintendo Switch parental controls via the Nintendo Parental Controls API. It can read usage data, set playtime limits, configure bedtime alarms, restrict content, and manage per-app allow lists.
@@ -20,19 +22,19 @@ description: >
 
 **Install:**
 
-```
+```sh
 pip install switch-parental-controls
 ```
 
 **Run without installing:**
 
-```
+```sh
 uvx switch-parental-controls <command>
 ```
 
 **Run with Docker:** the image `udondan/switch-parental-controls` takes the same commands. The token and caches live in `/data`, so mount the volume the user logged in with:
 
-```
+```sh
 docker run --rm -i -v switch-parental-controls:/data udondan/switch-parental-controls <command>
 ```
 
@@ -42,7 +44,7 @@ docker run --rm -i -v switch-parental-controls:/data udondan/switch-parental-con
 
 The token is stored at `~/.config/switch-parental-controls/credentials` by default (or `$XDG_CONFIG_HOME/switch-parental-controls/credentials` if `XDG_CONFIG_HOME` is set), or override with the `SWITCH_PARENTAL_CONTROLS_SESSION_TOKEN` environment variable. If any command fails with "Error: Not authenticated", tell the user to run the following command manually in their own terminal and follow the prompts:
 
-```
+```sh
 switch-parental-controls login
 ```
 
@@ -50,7 +52,7 @@ The login flow requires opening a Nintendo URL in a browser, completing the sign
 
 **Remove saved credentials:**
 
-```
+```sh
 switch-parental-controls logout
 ```
 
@@ -58,7 +60,7 @@ switch-parental-controls logout
 
 These flags apply to every command and must be placed **before the subcommand name**, not after it:
 
-```
+```sh
 # correct
 switch-parental-controls --timezone America/New_York today-summary
 
@@ -91,7 +93,7 @@ Most commands accept an optional `[DEVICE]` positional argument. `DEVICE` is the
 
 Every command populates the cache automatically on first use (from the already-initialized API client — no extra network call). The cache persists across sessions, so you do not need to run `list-devices` before every command. Run it explicitly only when you need to confirm current device names or after adding, removing, or renaming a device:
 
-```
+```sh
 switch-parental-controls list-devices
 ```
 
@@ -99,7 +101,7 @@ switch-parental-controls list-devices
 
 Most commands support `--format markdown|json`. The default is `markdown` (human-readable). Use `--format json` for machine parsing.
 
-```
+```sh
 switch-parental-controls list-devices --format json
 ```
 
@@ -110,16 +112,18 @@ switch-parental-controls list-devices --format json
 ### Authentication
 
 #### `login` _(human-only, do not run as an agent)_
+
 Interactive OAuth flow that requires a browser and human input. If the user needs to authenticate, instruct them to run this themselves — you cannot complete it on their behalf.
 
-```
+```sh
 switch-parental-controls login
 ```
 
 #### `logout`
+
 Remove saved credentials from disk.
 
-```
+```sh
 switch-parental-controls logout
 ```
 
@@ -128,32 +132,36 @@ switch-parental-controls logout
 ### Device Information
 
 #### `list-devices`
+
 List all Nintendo Switch devices linked to the account. Overwrites the local device name cache — use this when you need to confirm current device names or after adding, removing, or renaming a device.
 
-```
+```sh
 switch-parental-controls list-devices [--format markdown|json]
 ```
 
 #### `get-device`
+
 Get detailed status for a specific device: timer mode, limits, bedtime, restriction mode, and the playtime limit and bedtime of each day of the week (the values `set-day-restrictions` sets).
 
-```
+```sh
 switch-parental-controls get-device [DEVICE] [--format markdown|json]
 ```
 
 #### `today-summary`
+
 Show today's device-level playtime summary (total playing time, disabled time, exceeded time). Does not break down playtime by player — use `list-players` for per-player data.
 
-```
+```sh
 switch-parental-controls today-summary [DEVICE] [--format markdown|json]
 ```
 
 #### `monthly-summary`
+
 Show a monthly playtime summary with per-player totals. Defaults to the most recent **completed** month — it does not return data for the current in-progress month. Use `playtime` for current-month data.
 
 Past-month responses are cached locally and served from cache on subsequent calls. Pass `--no-cache` to skip cache and always fetch live data.
 
-```
+```sh
 switch-parental-controls monthly-summary [DEVICE] [--year YEAR --month MONTH] [--player PLAYER_ID] [--no-cache] [--format markdown|json]
 ```
 
@@ -162,11 +170,12 @@ switch-parental-controls monthly-summary [DEVICE] [--year YEAR --month MONTH] [-
 - `--no-cache`: bypass the local cache (read and write); always hits the Nintendo API.
 
 #### `playtime`
+
 Show per-day playtime for a month. For the **current month**, reads live data from the device's daily summaries feed (includes playing time, disabled time, and exceeded time per day). For **past months**, reads from the monthly summary API (total playtime per day only).
 
 Past-month responses are cached locally. Pass `--no-cache` to skip cache and always fetch live data.
 
-```
+```sh
 switch-parental-controls playtime [DEVICE] [--year YEAR --month MONTH] [--day DAY] [--player PLAYER_ID] [--no-cache] [--format markdown|json]
 ```
 
@@ -178,9 +187,10 @@ switch-parental-controls playtime [DEVICE] [--year YEAR --month MONTH] [--day DA
 - Use this instead of `monthly-summary` when you need to see which specific days had the most playtime, or to answer "how much did they play on Tuesday the 13th?"
 
 #### `clear-cache`
+
 Delete locally cached historic play data. Without options, clears the entire cache.
 
-```
+```sh
 switch-parental-controls clear-cache [--device DEVICE] [--year YEAR] [--month MONTH]
 ```
 
@@ -193,9 +203,10 @@ switch-parental-controls clear-cache [--device DEVICE] [--year YEAR] [--month MO
 ### Playtime Controls
 
 #### `set-playtime-limit`
+
 Set or remove the daily playtime limit.
 
-```
+```sh
 switch-parental-controls set-playtime-limit [DEVICE] --minutes N
 switch-parental-controls set-playtime-limit [DEVICE] --no-limit
 ```
@@ -204,27 +215,30 @@ switch-parental-controls set-playtime-limit [DEVICE] --no-limit
 - `--no-limit`: remove the daily limit entirely
 
 #### `add-extra-time`
+
 Add extra playtime for today only (one-time override).
 
-```
+```sh
 switch-parental-controls add-extra-time [DEVICE] MINUTES
 ```
 
 - `MINUTES`: 1–360
 
 #### `set-timer-mode`
+
 Set whether the playtime limit applies equally every day or can vary per day.
 
-```
+```sh
 switch-parental-controls set-timer-mode [DEVICE] MODE
 ```
 
 - `MODE`: `DAILY` or `EACH_DAY_OF_THE_WEEK`
 
 #### `set-day-restrictions`
+
 Configure playtime and bedtime rules for a specific day of the week.
 
-```
+```sh
 switch-parental-controls set-day-restrictions [DEVICE] DAY [OPTIONS]
 ```
 
@@ -254,27 +268,30 @@ switch-parental-controls set-day-restrictions [DEVICE] DAY [OPTIONS]
 ### Restriction Controls
 
 #### `set-restriction-mode`
+
 Set what happens when the playtime limit is reached.
 
-```
+```sh
 switch-parental-controls set-restriction-mode [DEVICE] MODE
 ```
 
 - `MODE`: `FORCED_TERMINATION` (game stops) or `ALARM` (alarm sounds but play continues)
 
 #### `set-content-restriction`
+
 Set the age-based content restriction level.
 
-```
+```sh
 switch-parental-controls set-content-restriction [DEVICE] LEVEL
 ```
 
 - `LEVEL`: `NONE` | `CHILDREN` | `YOUNG_TEENS` | `OLDER_TEENS` | `CUSTOM`
 
 #### `set-bedtime-alarm`
+
 Set the bedtime alarm time (the hour the Switch locks for the night).
 
-```
+```sh
 switch-parental-controls set-bedtime-alarm [DEVICE] HOUR MINUTE
 ```
 
@@ -283,9 +300,10 @@ switch-parental-controls set-bedtime-alarm [DEVICE] HOUR MINUTE
 - Use `0 0` to **disable** the bedtime alarm.
 
 #### `set-bedtime-end`
+
 Set the time the Switch unlocks in the morning.
 
-```
+```sh
 switch-parental-controls set-bedtime-end [DEVICE] HOUR MINUTE
 ```
 
@@ -298,16 +316,18 @@ switch-parental-controls set-bedtime-end [DEVICE] HOUR MINUTE
 ### Player Management
 
 #### `list-players`
+
 List all players (Nintendo Account profiles) registered on a device.
 
-```
+```sh
 switch-parental-controls list-players [DEVICE] [--format markdown|json]
 ```
 
 #### `get-player`
+
 Get details for a specific player.
 
-```
+```sh
 switch-parental-controls get-player [DEVICE] PLAYER_ID [--format markdown|json]
 ```
 
@@ -316,16 +336,18 @@ switch-parental-controls get-player [DEVICE] PLAYER_ID [--format markdown|json]
 ### Application Management
 
 #### `list-applications`
+
 List all applications (games) on a device with **today's** playtime and each app's allow-list status. This is not a historical report — it shows only today's usage. For monthly game data, use `monthly-summary --format json` (the raw JSON payload contains per-player data; per-application totals are not separately exposed via CLI).
 
-```
+```sh
 switch-parental-controls list-applications [DEVICE] [--format markdown|json]
 ```
 
 #### `set-app-allow-list`
+
 Add or remove an application from the content restriction allow list. Allow-listed apps can bypass the age-based content restriction and launch regardless of the device's restriction level. Apps not on the allow list remain subject to normal restrictions — they can still launch if their rating is permitted by the active restriction level.
 
-```
+```sh
 switch-parental-controls set-app-allow-list [DEVICE] APP_ID --allow
 switch-parental-controls set-app-allow-list [DEVICE] APP_ID --no-allow
 ```
@@ -338,13 +360,13 @@ switch-parental-controls set-app-allow-list [DEVICE] APP_ID --no-allow
 
 Returns total playing time, disabled time, and exceeded time for the device (not per player):
 
-```
+```sh
 switch-parental-controls today-summary
 ```
 
 ### Check today's playtime by player
 
-```
+```sh
 switch-parental-controls list-players
 ```
 
@@ -352,7 +374,7 @@ switch-parental-controls list-players
 
 Person names ("Emma", "Max") are **players**, not devices. Use `list-players` — it shows each player's today's playtime by nickname. Do not pass the name as `[DEVICE]`:
 
-```
+```sh
 switch-parental-controls list-players
 ```
 
@@ -362,19 +384,19 @@ For the apps a specific player ran today, use `get-player` with their player ID 
 
 ### Check how much was played each day this month
 
-```
+```sh
 switch-parental-controls playtime
 ```
 
 ### Check per-day playtime for a past month
 
-```
+```sh
 switch-parental-controls playtime --year 2025 --month 4
 ```
 
 ### Check playtime for a specific day
 
-```
+```sh
 switch-parental-controls playtime --year 2025 --month 4 --day 15
 switch-parental-controls playtime --year 2025 --month 4 --day 15 --player <player-id>
 ```
@@ -383,64 +405,64 @@ switch-parental-controls playtime --year 2025 --month 4 --day 15 --player <playe
 
 First get the player ID, then filter the daily breakdown:
 
-```
+```sh
 switch-parental-controls list-players --format json
 switch-parental-controls playtime --player <player-id>
 ```
 
 ### Check how much a specific player played each day in a past month
 
-```
+```sh
 switch-parental-controls playtime --year 2025 --month 4 --player <player-id>
 ```
 
 ### Check how much a specific player played in April 2025 (monthly total + daily breakdown)
 
-```
+```sh
 switch-parental-controls monthly-summary --year 2025 --month 4 --player <player-id>
 ```
 
 ### Check how much was played in April 2025 (all-player totals)
 
-```
+```sh
 switch-parental-controls monthly-summary --year 2025 --month 4
 ```
 
 ### Set a 90-minute daily limit
 
-```
+```sh
 switch-parental-controls set-playtime-limit --minutes 90
 ```
 
 ### Add 30 extra minutes today
 
-```
+```sh
 switch-parental-controls add-extra-time 30
 ```
 
 ### Remove the daily limit entirely
 
-```
+```sh
 switch-parental-controls set-playtime-limit --no-limit
 ```
 
 ### Set a 9 PM bedtime, unlocks at 7 AM
 
-```
+```sh
 switch-parental-controls set-bedtime-alarm 21 0
 switch-parental-controls set-bedtime-end 7 0
 ```
 
 ### Disable bedtime alarm
 
-```
+```sh
 switch-parental-controls set-bedtime-alarm 0 0
 switch-parental-controls set-bedtime-end 0 0
 ```
 
 ### Set per-day rules (weekdays 1h, weekends 2h)
 
-```
+```sh
 switch-parental-controls set-timer-mode EACH_DAY_OF_THE_WEEK
 switch-parental-controls set-day-restrictions MONDAY --playtime-enabled --max-playtime-minutes 60 --bedtime-disabled
 switch-parental-controls set-day-restrictions TUESDAY --playtime-enabled --max-playtime-minutes 60 --bedtime-disabled
@@ -453,7 +475,7 @@ switch-parental-controls set-day-restrictions SUNDAY --playtime-enabled --max-pl
 
 ### Restrict content to children's titles, allow a specific game
 
-```
+```sh
 switch-parental-controls set-content-restriction CHILDREN
 switch-parental-controls list-applications --format json   # find APP_ID
 switch-parental-controls set-app-allow-list <APP_ID> --allow
@@ -461,7 +483,7 @@ switch-parental-controls set-app-allow-list <APP_ID> --allow
 
 ### Work with a specific device by name
 
-```
+```sh
 switch-parental-controls today-summary "Switch #2"
 switch-parental-controls set-playtime-limit "Switch #2" --minutes 60
 ```
