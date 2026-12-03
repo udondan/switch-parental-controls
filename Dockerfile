@@ -31,7 +31,8 @@ RUN apk upgrade --no-cache \
     && /usr/local/bin/python -m pip uninstall -y pip \
     && rm -rf /usr/local/lib/python3.*/ensurepip \
     && adduser -D -H -u 10001 switch && mkdir /data && chown switch:switch /data
-USER switch
+# Numeric UID so the host can resolve it (hadolint DL3066).
+USER 10001
 
 # The credentials file written by `login` and the caches live under
 # XDG_CONFIG_HOME. A volume on /data keeps them between runs.
