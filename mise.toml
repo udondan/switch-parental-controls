@@ -21,6 +21,20 @@ node = "26"
 description = "Create .venv and install all dependencies from uv.lock"
 run = "uv sync"
 
+[tasks.hooks]
+description = "Install the git hooks from .githooks as symlinks"
+# The hooks directory is shared by all worktrees; the links point to the main
+# checkout's copies of the scripts.
+run = """
+hooks="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+mkdir -p "$hooks"
+for hook in .githooks/*; do
+  name="$(basename "$hook")"
+  ln -sf "../../.githooks/$name" "$hooks/$name"
+  echo "installed $hooks/$name"
+done
+"""
+
 [tasks.test]
 description = "Run tests"
 run = "uv run pytest tests/ -v -m 'not integration'"

@@ -7,7 +7,14 @@ You need [mise](https://mise.jdx.dev/). It installs uv, Node.js and the workflow
 ```sh
 mise install          # tools from mise.toml
 mise run install      # .venv with all dependencies from uv.lock (uv sync)
+mise run hooks        # install the git hooks, once per clone
 ```
+
+For the git hooks you also need [qlty](https://docs.qlty.sh/cli/quickstart) and [jq](https://jqlang.org/download/). A hook that misses a tool stops with a message and a link.
+
+`mise run hooks` installs the hook in `.githooks` as a symlink in the hooks directory of the repository, which all worktrees share. Run it again in the main checkout after a hook was added. Don't set `core.hooksPath` and don't skip a hook with `--no-verify`.
+
+- pre-commit: `ruff check` and `ruff format --check` like `mise run lint`, `qlty check --all`, and the qlty smells that are new against `origin/main`, as the qlty job of CI. When the commit changes `.github/` or `mise.toml`, also `actionlint` (with shellcheck) and `zizmor --offline` in the versions of `mise.toml`. It needs the `.venv` of `mise run install`. The slow checks stay out: `mise run lint-tools`, the tests, the integration tests and the Docker build run in CI.
 
 After changing dependencies in `pyproject.toml`, update `uv.lock` with `uv lock` and commit both. CI installs with `uv sync --locked` and fails if they don't match.
 
