@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.2](https://github.com/udondan/switch-parental-controls/compare/v1.5.1...v1.5.2) (2026-12-07)
+
+
+### Documentation
+
+* label the README badge of the Test workflow Test ([#159](https://github.com/udondan/switch-parental-controls/issues/159)) ([b980527](https://github.com/udondan/switch-parental-controls/commit/b98052791b61aab4cd71e6bb968de0ad9b4bad45))
+* rename CLAUDE.md to AGENTS.md ([#156](https://github.com/udondan/switch-parental-controls/issues/156)) ([ae09829](https://github.com/udondan/switch-parental-controls/commit/ae0982962aae91f637c74b79b8aaf9bd44bceaee))
+
 ## [1.5.1](https://github.com/udondan/switch-parental-controls/compare/v1.5.0...v1.5.1) (2026-11-30)
 
 
