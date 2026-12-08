@@ -1,8 +1,8 @@
 # Needs the wheel in dist/: run `mise run docker-build`, or `uv build` before
 # `docker build`.
-FROM python:3.15-alpine AS builder
+FROM python:3.15-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79 AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/venv
 
 WORKDIR /src
@@ -13,7 +13,7 @@ COPY dist/*.whl /tmp/
 RUN uv pip install --python /opt/venv/bin/python --no-deps /tmp/*.whl
 
 
-FROM python:3.15-alpine
+FROM python:3.15-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
 
 LABEL com.docker.desktop.mcp="true"
 LABEL com.docker.desktop.mcp.name="switch-parental-controls"
