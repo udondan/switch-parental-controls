@@ -76,6 +76,18 @@ name = "markdownlint"
 [[plugin]]
 name = "gitleaks"
 
+# Lint and format the shell scripts (git hook and CI helper scripts).
+[[plugin]]
+name = "shellcheck"
+
+[[plugin]]
+name = "shfmt"
+
+# The git hooks have no extension, and qlty doesn't detect shell files by their
+# shebang, so list them explicitly next to the default shell globs.
+[file_types.shell]
+globs = ["*.sh", "*.bash", ".githooks/*"]
+
 # Lints the Dockerfile.
 [[plugin]]
 name = "hadolint"
