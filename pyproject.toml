@@ -29,7 +29,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "pytest-asyncio==1.5.0", "ruff==0.17.7", "python-dotenv==1.2.4"]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "pytest-asyncio==1.5.0", "ruff==0.17.8", "python-dotenv==1.2.4"]
 
 [project.scripts]
 switch-parental-controls = "switch_parental_controls.cli:cli"
