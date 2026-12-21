@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.3](https://github.com/udondan/switch-parental-controls/compare/v1.5.2...v1.5.3) (2026-12-21)
+
+
+### Dependencies
+
+* **deps:** update dependency pynintendoparental to v2.7.2 ([#191](https://github.com/udondan/switch-parental-controls/issues/191)) ([cbafcec](https://github.com/udondan/switch-parental-controls/commit/cbafcec9b616508890f76952ce50467ee81a9fe6))
+* **deps:** update python:3.15-alpine docker digest to 13776e2 ([#203](https://github.com/udondan/switch-parental-controls/issues/203)) ([ea523eb](https://github.com/udondan/switch-parental-controls/commit/ea523eb25718cd229de82b38724f831dafe97681))
+
 ## [1.5.2](https://github.com/udondan/switch-parental-controls/compare/v1.5.1...v1.5.2) (2026-12-07)
 
 
