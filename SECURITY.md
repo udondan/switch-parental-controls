@@ -39,11 +39,11 @@ Nothing needs elevated rights. The Docker image runs as the unprivileged user `s
 
 ## Verifying releases
 
-The Docker image `udondan/switch-parental-controls` is signed with [cosign](https://github.com/sigstore/cosign) keyless signing by the publish workflow, through GitHub OIDC and the public Sigstore log. To verify a tag:
+The Docker image `udondan/switch-parental-controls` is signed with [cosign](https://github.com/sigstore/cosign) keyless signing by the publish workflow, through GitHub OIDC and the public Sigstore log. The workflow runs for a release tag, or from `main` when a release is finished by hand. To verify a tag:
 
 ```sh
 cosign verify udondan/switch-parental-controls:<version> \
-  --certificate-identity-regexp '^https://github\.com/udondan/switch-parental-controls/\.github/workflows/publish\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github\.com/udondan/switch-parental-controls/\.github/workflows/publish\.yml@refs/(tags/v|heads/main$)' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

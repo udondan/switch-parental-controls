@@ -89,6 +89,8 @@ When you add or change a feature, update in the same pull request:
 
 - `README.md`, the reference for users. Every heading that belongs in the table of contents needs an explicit anchor with the kebab-case slug of its text, like `## <a name="my-section"></a>My Section`. PyPI strips the `id` of headings, so without the anchor the links of the table of contents do nothing there.
 - `skills/switch-parental-controls/SKILL.md`, if the feature is part of the CLI: a description, usage and concrete examples of the new command or option.
+- `SECURITY.md`, if the change touches what it describes: the token, stored data, changes to devices, transport or the release signatures.
+- `DOCKERHUB.md`, the page of the image on Docker Hub, if the change touches its quick start, environment variables, commands, MCP tools or tags. The publish workflow sets it on every release. Docker Hub takes at most 25,000 bytes, and every link must be an absolute URL.
 
 ## Commits
 
@@ -103,4 +105,6 @@ A scope is optional and not restricted. Pull requests are squash merged, and the
 
 ## Releases
 
-[release-please](https://github.com/googleapis/release-please) reads the commits on main and keeps a release pull request open. `feat`, `fix`, `perf`, `revert`, `docs` and `build(deps)` commits appear in the changelog. Don't edit the version by hand: release-please sets it in `pyproject.toml`, `uv.lock` and `server.json`. Each release publishes the package to PyPI, the signed image to Docker Hub and the server to the MCP Registry.
+[release-please](https://github.com/googleapis/release-please) reads the commits on main and keeps a release pull request open. `feat`, `fix`, `perf`, `revert`, `docs` and `build(deps)` commits appear in the changelog. Don't edit the version by hand: release-please sets it in `pyproject.toml`, `uv.lock` and `server.json`. Each release publishes the package to PyPI, the signed image to Docker Hub with the description from `DOCKERHUB.md` and the server to the MCP Registry.
+
+When a publish run of a release fails, fix the cause on main and start the Publish workflow by hand with the tag of the release (`gh workflow run publish.yml --ref main -f tag=v1.2.3`). A re-run of the failed run would use the workflow of the tag. The run skips what is published already, so it only adds what is missing.
