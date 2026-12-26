@@ -137,16 +137,27 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # Release tag v1.2.3 → 1.2.3, 1.2, 1 and latest. From the tag, not from
-      # the ref, which is main when the run was started by hand.
+      # the ref, which is main when the run was started by hand. 1.2, 1 and
+      # latest only when no newer release of that line exists, so a run for
+      # an older release doesn't move them back.
       - name: Version of the image
         id: version
         run: |
           version=${TAG#v}
+          minor=${version%.*}
+          major=${version%%.*}
+          tags=$(git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY" 'v*' \
+            | sed -n 's|.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' | sort -V)
+          newest() { grep -E "^$1" <<<"$tags" | tail -n 1; }
           {
             echo "version=$version"
-            echo "minor=${version%.*}"
-            echo "major=${version%%.*}"
+            echo "minor=$minor"
+            echo "major=$major"
+            echo "is-minor=$([[ $(newest "${minor//./\\.}\.") == "$version" ]] && echo true || echo false)"
+            echo "is-major=$([[ $(newest "$major\.") == "$version" ]] && echo true || echo false)"
+            echo "is-latest=$([[ $(newest '') == "$version" ]] && echo true || echo false)"
           } >>"$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
       # Version tags on Docker Hub are immutable. When a run is repeated after
       # the push, the image is taken as it is and only signed again.
@@ -171,9 +182,9 @@ jobs:
           flavor: latest=false
           tags: |
             type=raw,value=${{ steps.version.outputs.version }}
-            type=raw,value=${{ steps.version.outputs.minor }}
-            type=raw,value=${{ steps.version.outputs.major }}
-            type=raw,value=latest
+            type=raw,value=${{ steps.version.outputs.minor }},enable=${{ steps.version.outputs.is-minor }}
+            type=raw,value=${{ steps.version.outputs.major }},enable=${{ steps.version.outputs.is-major }}
+            type=raw,value=latest,enable=${{ steps.version.outputs.is-latest }}
 
       - id: push
         if: steps.existing.outputs.digest == ''
