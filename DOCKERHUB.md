@@ -92,7 +92,7 @@ Without arguments, the image starts the MCP server (stdio). Entry for Claude Des
 }
 ```
 
-To use the token saved by `login` instead, replace the token's `-e` pair with `"-v", "switch-parental-controls:/data"`. Without a token, the tools `switch_get_login_url` and `switch_complete_login` log in from the conversation and save the token in `/data`, without showing it.
+To use the token saved by `login` instead, replace the token's `-e` pair with `"-v", "switch-parental-controls:/data"`. Without a token, the tools `switch_get_login_url` and `switch_complete_login` log in from the conversation and save the token in `/data`, without showing it. Mount the volume for this, or the token is gone when the container stops.
 
 ### Tools
 

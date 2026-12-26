@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
 
       # uv from mise.toml. uv installs the Python version from .python-version.
@@ -118,7 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
 
       # The image installs the wheel from dist/.
@@ -165,12 +165,24 @@ jobs:
         id: existing
         env:
           VERSION: ${{ steps.version.outputs.version }}
+        # Only a 404 of the tag builds the image; any other answer stops the
+        # run, so a failed lookup never overwrites a published version.
         run: |
-          if manifest=$(docker buildx imagetools inspect "udondan/switch-parental-controls:$VERSION" --format '{{json .Manifest}}' 2>/dev/null); then
-            digest=$(jq -r .digest <<<"$manifest")
-            echo "::notice::udondan/switch-parental-controls:$VERSION exists already ($digest), the push is skipped."
-            echo "digest=$digest" >>"$GITHUB_OUTPUT"
-          fi
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            "https://hub.docker.com/v2/repositories/udondan/switch-parental-controls/tags/$VERSION")
+          case $status in
+            200)
+              manifest=$(docker buildx imagetools inspect "udondan/switch-parental-controls:$VERSION" --format '{{json .Manifest}}')
+              digest=$(jq -er .digest <<<"$manifest")
+              echo "::notice::udondan/switch-parental-controls:$VERSION exists already ($digest), the push is skipped."
+              echo "digest=$digest" >>"$GITHUB_OUTPUT"
+              ;;
+            404) ;;
+            *)
+              echo "::error::Docker Hub answered $status for udondan/switch-parental-controls:$VERSION."
+              exit 1
+              ;;
+          esac
 
       - id: meta
         if: steps.existing.outputs.digest == ''
@@ -248,7 +260,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
 
       # release-please bumps both versions in server.json with each release.
