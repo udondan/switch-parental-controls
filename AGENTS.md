@@ -63,6 +63,11 @@ Devices can be specified by ID or name (case-insensitive). If only one device ex
 - Shared mock factories (`make_mock_device`, `make_mock_client`) live in `conftest.py`
 - Mock the `NintendoParental` client at module level; patch `switch_client` to return `(mock_client, mock_session)`
 
+## Documentation
+
+- When a change touches what the docs describe, update every document that describes it in the same change: README.md, SECURITY.md, skills/switch-parental-controls/SKILL.md and DOCKERHUB.md (see CONTRIBUTING.md).
+- DOCKERHUB.md is the page on Docker Hub, set by the publish workflow on every release. Keep its quick start, environment variables, commands, MCP tools and tags in step with the README. Docker Hub takes at most 25,000 bytes, and every link must be an absolute URL.
+
 ## Skill
 
 Always edit `skills/switch-parental-controls/SKILL.md` inside this project. Never edit a globally installed copy of the skill (for example in `~/.claude/skills/`): it will be overwritten.
