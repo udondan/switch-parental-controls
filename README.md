@@ -66,7 +66,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ## <a name="cli-usage"></a>CLI Usage
 
-The `switch-parental-controls` CLI gives you direct terminal access to all parental control features.
+The `switch-parental-controls` CLI gives you direct terminal access to all parental control features!
 
 ### <a name="installation"></a>Installation
 
