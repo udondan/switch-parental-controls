@@ -25,6 +25,12 @@
       "matchManagers": ["pep621"],
       "matchDepTypes": ["uv.lock"],
       "semanticCommitType": "build"
+    },
+    {
+      "description": "Docker marks every mcp-gateway release as a pre-release, which Renovate ignores by default.",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["docker/mcp-gateway"],
+      "ignoreUnstable": false
     }
   ],
   "lockFileMaintenance": {
