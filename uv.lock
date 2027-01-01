@@ -1488,7 +1488,7 @@ wheels = [
 
 [[package]]
 name = "switch-parental-controls"
-version = "1.5.3"
+version = "1.5.4"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
