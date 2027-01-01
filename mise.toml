@@ -11,7 +11,7 @@ actionlint = "1.7.12"
 shellcheck = "0.12.0"
 zizmor = "1.33.1"
 # The `docker mcp` plugin for the docker job of the Test workflow. Docker Desktop ships its own.
-"github:docker/mcp-gateway" = "0.44.1"
+"github:docker/mcp-gateway" = "0.44.3"
 # For the task lint-tools. mcp-tdqs is published by Glama, which scores the
 # server. It has few downloads so far, which mise only installs when allowed.
 node = "26"
