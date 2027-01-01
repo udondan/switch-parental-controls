@@ -108,7 +108,8 @@ async def _current_days(device, params: PlaytimeInput, period: _Period) -> _Days
         [s for s in (device.daily_summaries or []) if s.get("date", "").startswith(period.prefix)],
         key=lambda s: s["date"],
     )
-    if not entries:
+    # JSON for the whole month gets an empty list of days before the first daily summary of the month.
+    if not entries and (params.response_format != ResponseFormat.JSON or period.target_date is not None):
         raise ToolError(f"No daily data available for {period.prefix} on device '{device_name(device)}'.")
     if params.player_id:
         return await _current_player_days(device, entries, params, period)
@@ -228,7 +229,9 @@ async def switch_get_playtime(params: PlaytimeInput, ctx: Context) -> str:
 
     Returns "No daily data available for <YYYY-MM> on device '<name>'." or
     "No data available for <date> ..." when there is nothing for the period,
-    and "Error: Player '<id>' not found ..." for an unknown player_id.
+    and "Error: Player '<id>' not found ..." for an unknown player_id. As
+    JSON, the whole current month without data has an empty "days" list
+    instead of a message.
     Returns "Error: Device '<id>' not found. ..." for an unknown device_id.
     Returns "Error: Not authenticated. ..." without a session token and
     "Error: Authentication failed. ..." when it expired; then log in again
