@@ -184,6 +184,7 @@ switch-parental-controls playtime [DEVICE] [--year YEAR --month MONTH] [--day DA
 - `--day DAY`: filter to a single specific day (1–31). Requires `--year` and `--month`. Returns a compact single-day summary instead of the full month — use this when you only need one date (e.g. "how much did they play on the 15th?") to avoid returning a full month of data.
 - `--player PLAYER_ID`: filter to a specific player — shows only that player's playtime per day (works for both current and past months). Use `list-players --format json` to find player IDs.
 - `--no-cache`: bypass the local cache (read and write); always hits the Nintendo API.
+- At the start of a month there may be no data yet: `--format json` for the current month then returns an empty `days` list. Markdown output, and `--day` in both formats, return a "No ... data available" message instead.
 - Use this instead of `monthly-summary` when you need to see which specific days had the most playtime, or to answer "how much did they play on Tuesday the 13th?"
 
 #### `clear-cache`

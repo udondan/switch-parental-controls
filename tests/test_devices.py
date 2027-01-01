@@ -1576,6 +1576,61 @@ async def test_playtime_current_month_known_player_without_playtime_json(mock_de
 
 
 @pytest.mark.asyncio
+async def test_playtime_current_month_without_daily_data_json(mock_device):
+    """JSON output has an empty days list before the first daily summary of the month."""
+    import datetime
+
+    mock_device.daily_summaries = []
+    result = await _call_playtime(datetime.datetime(2026, 5, 1, 3, 0), response_format="json")
+
+    data = json.loads(result)
+    assert data["current"] is True
+    assert (data["year"], data["month"]) == (2026, 5)
+    assert data["days"] == []
+
+
+@pytest.mark.asyncio
+async def test_playtime_current_month_without_daily_data_known_player_json(mock_device):
+    """JSON output for a known player has an empty days list before the first daily summary of the month."""
+    import datetime
+
+    _add_idle_player(mock_device)
+    mock_device.daily_summaries = []
+    result = await _call_playtime(datetime.datetime(2026, 5, 1, 3, 0), player_id="player-idle", response_format="json")
+
+    data = json.loads(result)
+    assert data["player_id"] == "player-idle"
+    assert data["player_nickname"] == "IdleKid"
+    assert data["days"] == []
+
+
+@pytest.mark.asyncio
+async def test_playtime_current_month_without_daily_data_unknown_player_json(mock_device):
+    """An unknown player is an error, also before the first daily summary of the month."""
+    import datetime
+
+    mock_device.daily_summaries = []
+    result = await _call_playtime(
+        datetime.datetime(2026, 5, 1, 3, 0), player_id="unknown-player", response_format="json"
+    )
+
+    assert result.startswith("Error: Player 'unknown-player' not found")
+
+
+@pytest.mark.asyncio
+async def test_playtime_current_month_without_daily_data_day_json(mock_device):
+    """A single day without data stays a message, also in JSON format."""
+    import datetime
+
+    mock_device.daily_summaries = []
+    result = await _call_playtime(
+        datetime.datetime(2026, 5, 1, 3, 0), year=2026, month=5, day=1, response_format="json"
+    )
+
+    assert result == "No daily data available for 2026-05 on device 'My Switch'."
+
+
+@pytest.mark.asyncio
 async def test_playtime_past_month_known_player_without_playtime(mock_device):
     """A known player missing from a past monthly summary is not reported as an error."""
     import datetime
