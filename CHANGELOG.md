@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.4](https://github.com/udondan/switch-parental-controls/compare/v1.5.3...v1.5.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* return valid JSON for the current month before the first daily summary ([#215](https://github.com/udondan/switch-parental-controls/issues/215)) ([3886583](https://github.com/udondan/switch-parental-controls/commit/3886583057ba3488533255c9c3d5ae610f11eaad))
+
 ## [1.5.3](https://github.com/udondan/switch-parental-controls/compare/v1.5.2...v1.5.3) (2026-12-21)
 
 
